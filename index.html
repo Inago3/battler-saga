@@ -743,6 +743,28 @@ html,body{background:#F7F1E3}
 @keyframes castGlow{0%,100%{filter:none}40%,70%{filter:drop-shadow(0 0 10px #c58bff) drop-shadow(0 0 22px #9b5ad6) brightness(1.3)}}
 
 #enemyArea.e2 .eBox,#enemyArea.e3 .eBox{transform:scale(var(--es,1));transform-origin:top left}
+.ricon{width:1.25em;height:1.25em;vertical-align:-.28em;object-fit:contain;display:inline-block}
+.relic .ricon,.pot .ricon{width:1.5em;height:1.5em}
+
+/* 閃き技のカード絵：絵を真ん中に見せ、名前と効果は上下に */
+.card.hasArt{background:linear-gradient(180deg,rgba(251,240,207,.6) 0%,rgba(251,240,207,0) 24%,rgba(251,240,207,0) 44%,rgba(251,240,207,.93) 64%,#ead39a 100%),var(--cart) center 6%/118% auto no-repeat,linear-gradient(180deg,#fbf0cf,#ead39a)}
+.card.key.hasArt{background:linear-gradient(180deg,rgba(253,227,207,.6) 0%,rgba(253,227,207,0) 24%,rgba(253,227,207,0) 44%,rgba(253,227,207,.93) 64%,#e8a978 100%),var(--cart) center 6%/118% auto no-repeat,linear-gradient(180deg,#fde3cf,#e8a978)}
+.card.hasArt .cname,.card.hasArt .ctype{text-shadow:0 0 3px #fff8ec,0 0 3px #fff8ec,0 0 2px #fff8ec}
+.card.hasArt .cdesc{margin-top:auto;flex:0 0 auto}
+/* 唐草をボタンに薄く重ねる */
+.btn{background-image:url(art/ui_karakusa_gold.webp),linear-gradient(180deg,#EE7558 0%,#D9533A 42%,#B53A26 100%);background-size:96px 96px,100% 100%}
+.btn.sub{background-image:url(art/ui_karakusa_ink.webp),linear-gradient(180deg,#FFFDF7,#F3EAD6);background-size:110px 110px,100% 100%}
+
+#coach{position:fixed;inset:0;z-index:300}
+#coach .cHole{position:fixed;border-radius:12px;box-shadow:0 0 0 9999px rgba(20,12,6,.66);border:2px solid #F6D27A;pointer-events:none;transition:all .25s}
+#coach .cHole.none{left:50%;top:50%;width:0;height:0;border:0}
+#coach .cBox{position:fixed;left:12px;right:12px;max-width:460px;margin:0 auto;background:linear-gradient(180deg,#FFFDF7,#F3EAD6);border-radius:14px;padding:14px 16px 12px;box-shadow:inset 0 0 0 1.5px #B89B62,0 8px 24px rgba(0,0,0,.4);color:var(--ink);animation:fadeUp .25s both}
+#coach .cTitle{font-family:var(--gyosho);font-size:20px;color:#C7341F;margin-bottom:4px}
+#coach p{font-size:14px;line-height:1.6;margin:0 0 10px}
+#coach .cBtns{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:#8a7a5a}
+#coach .cSkip{background:none;border:none;color:#8a7a5a;font-size:13px;text-decoration:underline;padding:6px 2px}
+#coach .cNext{background:linear-gradient(180deg,#EE7558,#B53A26);color:#FFF8EC;border:none;border-radius:10px;padding:9px 22px;font-weight:700;font-size:15px;box-shadow:inset 0 0 0 1.5px #F3CD72,0 3px 0 #7E2414}
+.danRule.dan6{color:#8a3a14;background:rgba(247,181,0,.12);border-radius:8px;padding:6px 8px}
 </style>
 </head>
 <body>
@@ -1243,14 +1265,17 @@ function gainRelic(k, who = 0){
   if (k === 'senryo') RUN.gold = (RUN.gold || 0) + 150;
   if (k === 'tengan') { M[maxKey] -= 10; M[hpKey] = Math.min(M[hpKey], M[maxKey]); }
 }
-const relicGetHTML = k => k ? `<div class="relicGet"><span class="relicBig">${RELICS[k].icon}</span><div><b>護符「${RELICS[k].name}」を手に入れた</b>${RELICS[k].tier ? `<span class="tierTag t${RELICS[k].tier}">${RELIC_TIER[RELICS[k].tier]}</span>` : '<span class="tierTag t3">主</span>'}<br>${RELICS[k].desc}</div></div>` : '';
+const relicGetHTML = k => k ? `<div class="relicGet"><span class="relicBig">${ic(RELICS[k])}</span><div><b>護符「${RELICS[k].name}」を手に入れた</b>${RELICS[k].tier ? `<span class="tierTag t${RELICS[k].tier}">${RELIC_TIER[RELICS[k].tier]}</span>` : '<span class="tierTag t3">主</span>'}<br>${RELICS[k].desc}</div></div>` : '';
 const hasRelic = (k, who) => { if (!RUN || !RUN.relics) return false; if (who == null) who = S && S.party && !S.over ? (S.cur || 0) : 0; const r = who ? (RUN.allies && RUN.allies[who - 1] && RUN.allies[who - 1].relics) : RUN.relics; return !!(r && r.includes(k)); };
 function relicBadges(who = 0){
   if (!RUN || !RUN.relics) return '';
   const r = who ? ((RUN.allies[who - 1] || {}).relics || []) : RUN.relics;
-  return r.map(k => `<span class="relic" data-r="${k}">${RELICS[k].icon}</span>`).join('');
+  return r.map(k => `<span class="relic" data-r="${k}">${ic(RELICS[k])}</span>`).join('');
 }
 /* 丸薬（ポーション）：最大2個。戦闘中にコスト0で使える使い捨て */
+/* 護符・丸薬のアイコン：絵があれば絵、なければ絵文字 */
+const ICON_ART = /*ICON_LIST*/['daruma', 'hachimaki', 'inari', 'kakashi', 'kazaguruma', 'kinchaku', 'maneki', 'onigawara', 'onigiri', 'raijin', 'tabi', 'tengu']/*END_ICON*/;
+const ic = d => d && d.key && ICON_ART.includes(d.key) ? `<img class="ricon" src="art/icon_${d.key}.webp" alt="${d.name || ''}">` : (d ? d.icon : '');
 const POTIONS = {
   kayaku:  {name:'火薬玉',   icon:'💣', desc:'敵に15ダメージ（敵のブロックで防がれる）'},
   kinso:   {name:'金創薬',   icon:'🩹', desc:'HPを15回復。マップ上でも使える', map:true},
@@ -1259,18 +1284,19 @@ const POTIONS = {
   tetsugan:{name:'鉄の丸薬', icon:'🪨', desc:'ブロック+12'},
   onizake: {name:'鬼の酒',   icon:'🍺', desc:'この戦闘中、昂り+2'},
 };
+Object.keys(RELICS).forEach(k => RELICS[k].key = k); Object.keys(POTIONS).forEach(k => POTIONS[k].key = k);
 const POT_MAX = 2;
 const POT_DROP = {zako:0.4, strong:0.6, boss:1};
 function potBadges(inBattle){
   const p = RUN.potions || [];
   if (!p.length) return inBattle ? '' : '<span style="font-size:12px;color:var(--mute)">なし</span>';
-  return p.map((k, i) => `<button class="pot" data-p="${i}">${POTIONS[k].icon}</button>`).join('');
+  return p.map((k, i) => `<button class="pot" data-p="${i}">${ic(POTIONS[k])}</button>`).join('');
 }
 function showPotMenu(i){
   const k = RUN.potions[i], d = POTIONS[k];
   const inBattle = S && !S.over && !$('#ov').classList.contains('open');
   const canUse = inBattle ? !S.busy : !!d.map;
-  $('#detail').innerHTML = `<div class="box"><div style="display:flex;gap:12px;align-items:center"><span style="font-size:44px">${d.icon}</span>
+  $('#detail').innerHTML = `<div class="box"><div style="display:flex;gap:12px;align-items:center"><span style="font-size:44px">${ic(d)}</span>
     <div><h4>${d.name}</h4><div class="meta">丸薬（使い捨て・コスト0）</div></div></div>
     <div class="long">${d.desc}</div>
     ${canUse ? '<button class="btn" id="potUse">使う</button>' : `<div class="sec">${inBattle ? '今は使えない' : '戦闘中に使える'}</div>`}
@@ -1279,7 +1305,7 @@ function showPotMenu(i){
   $('#potClose').onclick = () => $('#detail').classList.remove('open');
   if (canUse) $('#potUse').onclick = () => { $('#detail').classList.remove('open'); usePotion(i); };
   $('#potDrop').onclick = () => {
-    $('#potDrop').outerHTML = `<div class="confirmBox"><b>${d.icon}${d.name}を本当に捨てますか？</b><span>捨てた丸薬は戻りません。</span>
+    $('#potDrop').outerHTML = `<div class="confirmBox"><b>${ic(d)}${d.name}を本当に捨てますか？</b><span>捨てた丸薬は戻りません。</span>
       <button class="btn" id="potDropYes">捨てる</button><button class="btn sub" id="potDropNo">やめる</button></div>`;
     $('#potDropYes').onclick = () => { RUN.potions.splice(i, 1); $('#detail').classList.remove('open'); saveRun(); inBattle ? render() : refreshPotUI(); toast(`${d.name}を捨てた`); };
     $('#potDropNo').onclick = () => showPotMenu(i);
@@ -1409,6 +1435,7 @@ function showJob(){
       <h3>段位（${JOBS[j].name}）</h3>
       <div class="danGrid">${DAN.map((n, i) => `<button class="danBtn ${NEXT.dan === i + 1 ? 'on' : ''}" data-d="${i + 1}" ${i + 1 > mx ? 'disabled' : ''}>${n}</button>`).join('')}</div>
       <p class="danRule">【${DAN[NEXT.dan - 1]}】${NEXT.dan <= 3 ? DAN_RULE[NEXT.dan - 1] : DAN_RULE.slice(3, NEXT.dan).join('／')}</p>
+      <p class="danRule dan6">${NEXT.dan >= 6 ? '💡 この段位では、段位6からの<b>新しい閃き技9個</b>も閃きます。' : '💡 段位6からは、この職業の<b>新しい閃き技9個</b>が閃くようになります。'}${NEXT.dan <= 5 ? `　🔓 踏破すると新しいカード「${(LOCK_IDS.find(k => CARDS[k].lock === NEXT.dan && jobOf(k) === NEXT.job) && CARDS[LOCK_IDS.find(k => CARDS[k].lock === NEXT.dan && jobOf(k) === NEXT.job)].name) || '？'}」が解放${unlocked[LOCK_IDS.find(k => CARDS[k].lock === NEXT.dan && jobOf(k) === NEXT.job)] ? '済み' : 'される'}` : ''}</p>
       <h3>仲間（CPU・最大3人）</h3>
       <div class="allyPick">${Object.keys(JOBS).filter(k => k !== j).map(k => `<button class="allyBtn ${(NEXT.allies || []).includes(k) ? 'on' : ''}" data-a="${k}">${sealHTML(k)}<span>${JOBS[k].name}</span></button>`).join('')}</div>
       <p class="danRule">仲間を連れて行くと、人数に合わせて敵のHPも増える（1人につき+60%）。将来のマルチでは、ここにほかの人が入る。</p>
@@ -1680,7 +1707,7 @@ function drawTreasure(){
   const T = TREASURE, mine = T.picks[0];
   const waiting = (RUN.allies || []).map((a, i) => a.remote && T.picks[i + 1] == null ? memberName(i + 1) : null).filter(Boolean);
   OV_BG = 'treasure'; openOv(`<h2>宝 箱</h2><p style="text-align:center">古びた葛籠（つづら）に、護符が${T.opts.length}つ。一人1つずつ選ぶ。${T.opts.length > 1 ? '<br>同じ物を選んだら、じゃんけんで決める。' : ''}</p>
-    ${T.opts.map(k => `<button class="choice chestOpt ${mine === k ? 'on' : ''}" data-k="${k}" ${mine ? 'disabled' : ''}><span style="font-size:24px">${RELICS[k].icon}</span> <b>${RELICS[k].name}</b><span class="tierTag t${RELICS[k].tier || 1}">${RELIC_TIER[RELICS[k].tier || 1]}</span><br><small style="color:var(--ink)">${RELICS[k].desc}</small>${relicsOf(0).includes(k) ? '<br><small>（もう持っている）</small>' : ''}</button>`).join('')}
+    ${T.opts.map(k => `<button class="choice chestOpt ${mine === k ? 'on' : ''}" data-k="${k}" ${mine ? 'disabled' : ''}><span style="font-size:24px">${ic(RELICS[k])}</span> <b>${RELICS[k].name}</b><span class="tierTag t${RELICS[k].tier || 1}">${RELIC_TIER[RELICS[k].tier || 1]}</span><br><small style="color:var(--ink)">${RELICS[k].desc}</small>${relicsOf(0).includes(k) ? '<br><small>（もう持っている）</small>' : ''}</button>`).join('')}
     <p style="text-align:center">小判 🪙+${T.g}</p>
     ${mine ? `<p class="netWait">${waiting.length ? `${waiting.join('・')}の選択を待っています…` : '決めています…'}</p>` : '<p class="danRule">欲しい護符をタップ</p>'}`);
   document.querySelectorAll('#ov .chestOpt').forEach(b => b.onclick = () => { if (relicsOf(0).includes(b.dataset.k)) return toast('もう持っている'); T.picks[0] = b.dataset.k; tryTreasure(); });
@@ -1731,9 +1758,9 @@ function showShop(){
     const priceTag = it => `<div class="price ${it.sale ? 'sale' : ''}">${it.sold ? '売り切れ' : `🪙${it.price}${it.sale ? ' 半額' : ''}`}</div>`;
     openOv(`<h2>商 人</h2><p style="text-align:center">「へい、らっしゃい！」　所持 <b style="color:var(--kin)">🪙${RUN.gold}</b></p>
       <h3>カード</h3><div class="cardGrid">${idx('card').map(({it, i}) => `<div class="shopItem ${sel === i ? 'on' : ''} ${it.sold ? 'sold' : ''}" data-i="${i}">${cardHTML({id:it.id})}${priceTag(it)}</div>`).join('')}</div>
-      <h3>護符</h3>${idx('relic').map(({it, i}) => `<button class="choice shopRow ${sel === i ? 'on' : ''} ${it.sold ? 'sold' : ''}" data-i="${i}"><span style="font-size:22px">${RELICS[it.id].icon}</span> <b>${RELICS[it.id].name}</b>　${RELICS[it.id].desc}${priceTag(it)}</button>`).join('') || '<p>品切れ</p>'}
-      <h3>丸薬（所持 ${RUN.potions.length}/${POT_MAX}）</h3>${idx('pot').map(({it, i}) => `<button class="choice shopRow ${sel === i ? 'on' : ''} ${it.sold ? 'sold' : ''}" data-i="${i}"><span style="font-size:22px">${POTIONS[it.id].icon}</span> <b>${POTIONS[it.id].name}</b>　${POTIONS[it.id].desc}${priceTag(it)}</button>`).join('')}
-      <h3>売る（持っている丸薬を🪙${SELL_PRICE}で引き取り）</h3>${RUN.potions.length ? RUN.potions.map((k, j) => `<button class="choice shopRow ${sellSel === j ? 'on' : ''}" data-s="${j}"><span style="font-size:22px">${POTIONS[k].icon}</span> <b>${POTIONS[k].name}</b>　${POTIONS[k].desc}<div class="price">🪙+${SELL_PRICE}</div></button>`).join('') : '<p class="danRule">売れる丸薬はない</p>'}
+      <h3>護符</h3>${idx('relic').map(({it, i}) => `<button class="choice shopRow ${sel === i ? 'on' : ''} ${it.sold ? 'sold' : ''}" data-i="${i}"><span style="font-size:22px">${ic(RELICS[it.id])}</span> <b>${RELICS[it.id].name}</b>　${RELICS[it.id].desc}${priceTag(it)}</button>`).join('') || '<p>品切れ</p>'}
+      <h3>丸薬（所持 ${RUN.potions.length}/${POT_MAX}）</h3>${idx('pot').map(({it, i}) => `<button class="choice shopRow ${sel === i ? 'on' : ''} ${it.sold ? 'sold' : ''}" data-i="${i}"><span style="font-size:22px">${ic(POTIONS[it.id])}</span> <b>${POTIONS[it.id].name}</b>　${POTIONS[it.id].desc}${priceTag(it)}</button>`).join('')}
+      <h3>売る（持っている丸薬を🪙${SELL_PRICE}で引き取り）</h3>${RUN.potions.length ? RUN.potions.map((k, j) => `<button class="choice shopRow ${sellSel === j ? 'on' : ''}" data-s="${j}"><span style="font-size:22px">${ic(POTIONS[k])}</span> <b>${POTIONS[k].name}</b>　${POTIONS[k].desc}<div class="price">🪙+${SELL_PRICE}</div></button>`).join('') : '<p class="danRule">売れる丸薬はない</p>'}
       <h3>削除</h3>${idx('remove').map(({it, i}) => `<button class="choice shopRow ${sel === i ? 'on' : ''} ${it.sold ? 'sold' : ''}" data-i="${i}">✂ <b>カードを1枚削る</b>（呪いもここで削れる。使うたびに25ずつ値上がり）${priceTag(it)}</button>`).join('')}
       <div style="height:120px"></div>
       <div class="shopBar">${sellSel >= 0 && RUN.potions[sellSel] ? `<span class="sbInfo">${POTIONS[RUN.potions[sellSel]].name}を売る（🪙+${SELL_PRICE}）</span><button class="btn" id="sbSell">売る</button>` : sel < 0 ? '<span class="sbInfo">買う品・売る品をタップしてください</span>' :
@@ -1772,7 +1799,7 @@ function showBossRelic(){
     $('#aGo').onclick = showMap;
   };
   if (!cand.length) return goNext();
-  const items = cand.map(k => ({label:`<span style="font-size:24px">${RELICS[k].icon}</span> <b>${RELICS[k].name}</b><br>${RELICS[k].desc}`, cls:'bossPick'}));
+  const items = cand.map(k => ({label:`<span style="font-size:24px">${ic(RELICS[k])}</span> <b>${RELICS[k].name}</b><br>${RELICS[k].desc}`, cls:'bossPick'}));
   items.push({label:'何も取らない'});
   confirmList(`<h2>幕の主の遺物</h2><p style="text-align:center">特別な護符を1つ選ぶ。強力だが代償がある。</p>`, items,
     i => { if (i < cand.length) gainRelic(cand[i], 0);
@@ -1849,7 +1876,7 @@ function showUchikowashi(){
   const draw = () => pool[rnd(pool.length)];
   const U = {total: 0, broken: 0, combo: 0, last: 0, left: TIME, running: false, hand: [draw(), draw(), draw(), draw(), draw()]};
   const rows = [3, 4, 5];
-  OV_BG = null;
+  OV_BG = 'uchikowashi';
   openOv(`<div class="ukWrap"><h2>打ちこわし</h2>
     <div class="ukTop"><span class="ukTime" id="ukTime">⏱ ${TIME.toFixed(1)}</span><span class="ukDmg" id="ukDmg">0</span></div>
     <div class="ukPile" id="ukPile">${rows.map((n, r) => `<div class="ukRow">${Array.from({length:n}, (_, i) => `<i class="bale" data-b="${N - 1 - (rows.slice(0, r).reduce((a, b) => a + b, 0) + i)}"></i>`).join('')}</div>`).join('')}<div class="ukMsg" id="ukMsg">3</div></div>
@@ -2265,10 +2292,10 @@ function setupEnemyVisual(){
   S.Es.forEach((e, i) => applyArt(document.querySelector(`#en${i} .eSeal`), e.key));
 }
 /* ---- キャラ・敵の絵（Geminiで作った絵。無いポーズは待機の絵、待機も無ければ紋を出す） ---- */
-const ART = /*ART_LIST*/{"ashigaru":["attack","down","guard","hit","idle"],"hero_kensi":["attack","down","flash","guard","hit","idle"],"nobushi":["attack","down","guard","hit","idle"],"daitengu":["attack","down","guard","hit","idle"],"nue":["attack","down","guard","hit","idle"],"dragon":["attack","down","guard","hit","idle"],"akaoni":["attack","down","guard","hit","idle"],"ally_shinobi":["attack","down","flash","guard","hit","idle"],"bakegitsune":["attack","down","guard","hit","idle"],"gaikotsu":["attack","down","guard","hit","idle"],"guardian":["attack","down","guard","hit","idle"],"hinotama":["attack","down","guard","hit","idle"],"hitotsume":["attack","down","guard","hit","idle"],"kamaitachi":["attack","down","guard","hit","idle"],"kooni":["attack","down","guard","hit","idle"],"onimusha":["attack","down","guard","hit","idle"],"onmyoji":["attack","down","guard","hit","idle"],"ookumo":["attack","down","guard","hit","idle"],"sanzoku":["attack","down","guard","hit","idle"],"shikigami":["attack","down","guard","hit","idle"],"souhei":["attack","down","guard","hit","idle"],"yaken":["attack","down","guard","hit","idle"],"yukionna":["attack","down","guard","hit","idle"],"ally_miko":["attack","down","flash","guard","hit","idle"]}/*END_ART*/;
+const ART = /*ART_LIST*/{"ashigaru":["attack","down","guard","hit","idle"],"hero_kensi":["attack","down","flash","guard","hit","idle"],"nobushi":["attack","down","guard","hit","idle"],"daitengu":["attack","down","guard","hit","idle"],"nue":["attack","down","guard","hit","idle"],"dragon":["attack","down","guard","hit","idle"],"akaoni":["attack","down","guard","hit","idle"],"ally_shinobi":["attack","down","flash","guard","hit","idle"],"bakegitsune":["attack","down","guard","hit","idle"],"gaikotsu":["attack","down","guard","hit","idle"],"guardian":["attack","down","guard","hit","idle"],"hinotama":["attack","down","guard","hit","idle"],"hitotsume":["attack","down","guard","hit","idle"],"kamaitachi":["attack","down","guard","hit","idle"],"kooni":["attack","down","guard","hit","idle"],"onimusha":["attack","down","guard","hit","idle"],"onmyoji":["attack","down","guard","hit","idle"],"ookumo":["attack","down","guard","hit","idle"],"sanzoku":["attack","down","guard","hit","idle"],"shikigami":["attack","down","guard","hit","idle"],"souhei":["attack","down","guard","hit","idle"],"yaken":["attack","down","guard","hit","idle"],"yukionna":["attack","down","guard","hit","idle"],"ally_miko":["attack","down","flash","guard","hit","idle"],"ally_onmyo":["attack","down","flash","guard","hit","idle"],"kinashigaru":["down","guard","hit","idle"],"zashiki":["down","guard","hit","idle"],"kyubi":["attack","down","guard","hit","idle"]}/*END_ART*/;
 const JOB_ART = {kenshi:'hero_kensi', shinobi:'ally_shinobi', onmyo:'ally_onmyo', miko:'ally_miko'};
 const BG_ART = /*BG_LIST*/{"1": "bg_act1", "2": "bg_act2", "3": "bg_act3"}/*END_BG*/;
-const OV_ART = /*OVBG_LIST*/{"title": "bg_title", "map": "bg_map", "map1": "bg_map1", "rest": "bg_rest", "shop": "bg_shop", "treasure": "bg_treasure", "event": "bg_event"}/*END_OVBG*/;
+const OV_ART = /*OVBG_LIST*/{"title": "bg_title", "map": "bg_map", "map1": "bg_map1", "map3": "bg_map3", "uchikowashi": "bg_uchikowashi", "rest": "bg_rest", "shop": "bg_shop", "treasure": "bg_treasure", "event": "bg_event"}/*END_OVBG*/;
 let OV_BG = null;
 function applyBg(){ const f = $('#field'); if (!f) return; const b = RUN && BG_ART[RUN.act]; f.classList.toggle('hasBg', !!b); f.style.setProperty('--bgimg', b ? `url(art/${b}.webp)` : 'none'); }
 function artSrc(ch, pose){ const a = ART[ch]; if (!a) return null; return 'art/' + ch + '_' + (a.includes(pose) ? pose : 'idle') + '.webp'; }
@@ -2863,11 +2890,12 @@ async function enemyAct(e, opt = {}){
 /* =========================================================
    描画
    ========================================================= */
+const CARD_ART = /*CARD_ART*/["cleave", "double", "ittou", "kagami", "kessen", "kongo", "kubikari", "meikyo", "musou", "senbon", "shura", "tsurane"]/*END_CARD_ART*/;
 function cardHTML(c, o = {}){
-  const d = CARDS[c.id];
-  const cls = ['card', d.type, ['flash','upper'].includes(d.cls) ? 'flash' : '', d.cls === 'key' ? 'key' : '', d.up ? 'up' : '', o.sel ? 'sel' : '', o.cant ? 'cant' : '', o.pick ? 'pick' : ''].join(' ');
+  const d = CARDS[c.id], ca = CARD_ART.includes(baseOf(c.id)) ? baseOf(c.id) : null;
+  const cls = ['card', d.type, ca ? 'hasArt' : '', ['flash','upper'].includes(d.cls) ? 'flash' : '', d.cls === 'key' ? 'key' : '', d.up ? 'up' : '', o.sel ? 'sel' : '', o.cant ? 'cant' : '', o.pick ? 'pick' : ''].join(' ');
   const sub = CLS_LABEL[d.cls] + (d.line ? '・' + LINE_LABEL[d.line] : '');
-  return `<div class="${cls}" data-uid="${c.uid || ''}" data-cid="${c.id}"><div class="cost">${d.unplayable ? '×' : d.cost}</div>${o.bulb || ''}
+  return `<div class="${cls}" data-uid="${c.uid || ''}" data-cid="${c.id}"${ca ? ` style="--cart:url(art/card_${ca}.webp)"` : ''}><div class="cost">${d.unplayable ? '×' : d.cost}</div>${o.bulb || ''}
     <div class="cname">${d.name}</div><div class="ctype">${sub}</div><div class="cdesc">${d.desc}</div>${c.temp ? '<span class="tmp">閃</span>' : ''}</div>`;
 }
 function intentHTML(e){
@@ -3263,7 +3291,7 @@ function showReward(){
   if (S.rareWin === 'gold') { RUN.gold = (RUN.gold || 0) + 150; const k = giveRelic(false, 0); relicHTML = `<p class="danUp">✨ 金色の足軽を討ち取った！ 小判🪙+150</p>${k ? relicGetHTML(k) : ''}` + relicHTML; }
   if (S.rareWin === 'luck') { RUN.omiFlash = {act: RUN.act, mult: 2}; RUN.hp = Math.min(RUN.max, RUN.hp + 20); relicHTML = `<p class="danUp">✨ 座敷わらしを捕まえた！ HP+20・この幕は閃き率×2</p>` + relicHTML; }
   if (S.Es.some(e => e.fled && D(e).rare)) relicHTML = `<p style="text-align:center">レア敵に逃げられてしまった…</p>` + relicHTML;
-  if (S.rank === 'strong') (RUN.allies || []).forEach((a, i) => { const k = giveRelic(false, i + 1); if (k) relicHTML += `<p class="allyGot">${memberName(i + 1)}は護符「${RELICS[k].icon}${RELICS[k].name}」を得た</p>`; });
+  if (S.rank === 'strong') (RUN.allies || []).forEach((a, i) => { const k = giveRelic(false, i + 1); if (k) relicHTML += `<p class="allyGot">${memberName(i + 1)}は護符「${ic(RELICS[k])}${RELICS[k].name}」を得た</p>`; });
   // 丸薬：雑兵40%・強敵60%・ボス100%
   let potAsk = null;
   let potNew = Math.random() < POT_DROP[S.rank] ? Object.keys(POTIONS)[rnd(Object.keys(POTIONS).length)] : null, potMsg = '', potIcon = '';
@@ -3396,11 +3424,44 @@ function showPile(kind){
   openOv(`<h2>${kind === 'draw' ? '山札' : '捨て札'}（${list.length}枚）</h2><div class="cardGrid">${list.map(c => cardHTML(c)).join('') || '<p>なし</p>'}</div><button class="btn sub" id="pcBack">閉じる</button>`);
   $('#pcBack').onclick = closeOv;
 }
+
+/* ===== 初めて遊ぶ人への案内（最初の戦闘と最初の地図で1回だけ） ===== */
+function coach(steps, key){
+  if (document.getElementById('coach')) return;
+  let i = 0; const ov = document.createElement('div'); ov.id = 'coach'; document.body.appendChild(ov);
+  const end = () => { save(key, 1); ov.remove(); };
+  const show = () => {
+    const st = steps[i], t = st.sel ? document.querySelector(st.sel) : null, r = t ? t.getBoundingClientRect() : null, pad = 6;
+    const hole = r && r.width ? `<div class="cHole" style="left:${r.left - pad}px;top:${r.top - pad}px;width:${r.width + pad * 2}px;height:${r.height + pad * 2}px"></div>` : '<div class="cHole none"></div>';
+    const below = !r || (r.top + r.height / 2) < innerHeight / 2;
+    const pos = !r ? 'top:30%' : below ? `top:${Math.min(innerHeight - 200, r.bottom + 14)}px` : `bottom:${Math.min(innerHeight - 200, innerHeight - r.top + 14)}px`;
+    ov.innerHTML = hole + `<div class="cBox" style="${pos}"><div class="cTitle">${st.title}</div><p>${st.text}</p>
+      <div class="cBtns"><button class="cSkip">案内をとばす</button><span>${i + 1} / ${steps.length}</span><button class="cNext">${i < steps.length - 1 ? '次へ' : 'はじめる'}</button></div></div>`;
+    ov.querySelector('.cSkip').onclick = end;
+    ov.querySelector('.cNext').onclick = () => { se && se('card', .4); if (++i >= steps.length) end(); else show(); };
+  };
+  show();
+}
+const TUT_BATTLE = [
+  {sel:'#enemyArea .eBox .intent', title:'敵の「次の行動」', text:'敵の頭の上に、次に何をしてくるかが出ます。⚔は攻撃（数字がダメージ）、🛡は守り。<b>これを見てから手を選ぶ</b>のがコツです。'},
+  {sel:'#party', title:'あなた', text:'HPが0になると旅はおしまい。「盾」は受けるダメージを先に減らしてくれます（ターンが変わると消えます）。'},
+  {sel:'#hand', title:'手札', text:'カードを<b>タップで選び、もう一度タップで使います</b>。長押しすると詳しい説明が見られます。'},
+  {sel:'#mana', title:'マナ', text:'カードの左上の数字ぶんマナを使います。毎ターン3に戻ります。'},
+  {sel:'#endBtn', title:'ターン終了', text:'使い終わったら押します。敵が動いて、次のターンに新しい手札が配られます。'},
+  {sel:'#hand', title:'💡 閃き', text:'カードを使うと、<b>まれに新しい技を「閃く」</b>ことがあります。💡の付いたカードは閃きやすい合図。<b>HPが減るほど閃きやすく</b>、強敵やボス戦ではさらに閃きやすくなります。閃きこそこのゲームの醍醐味です！'},
+];
+const TUT_MAP = [
+  {sel:'#mapBox button:not([disabled])', title:'道を選ぶ', text:'光っているマスから進む道を選びます。⚔は戦い、？は出来事、商は商人、宝は宝箱、♨は休憩。幕の一番上で「幕の主（ボス）」が待っています。'},
+];
+{ const _sb = startBattle; startBattle = function(){ const r = _sb.apply(this, arguments); if (!load('bs2_tut') && NET.role !== 'client') setTimeout(() => S && coach(TUT_BATTLE, 'bs2_tut'), 900); return r; }; }
+{ const _sm = showMap; showMap = function(){ const r = _sm.apply(this, arguments); if (!load('bs2_tutmap') && NET.role !== 'client') setTimeout(() => $('#ov.open') && coach(TUT_MAP, 'bs2_tutmap'), 700); return r; }; }
+
 function showSettings(back){
   const mults = [[1,'通常'],[10,'×10'],[1000,'必ず閃く']];
   openOv(`<h2>設定・遊び方</h2>
     <h3>テスト：閃き率</h3><div class="seg">${mults.map(([v, l]) => `<button data-m="${v}" class="${debug.mult === v ? 'on' : ''}">${l}</button>`).join('')}</div>
     <h3>テスト：パーティ人数の表示（マルチの見た目確認用）</h3><div class="seg" id="partySeg">${[1,2,3,4].map(n => `<button data-n="${n}" class="${debug.party === n ? 'on' : ''}">${n}人</button>`).join('')}</div>
+    <button class="btn sub" id="sTut">遊び方の案内をもう一度見る</button>
     <button class="btn sub" id="sAll">テスト：閃き帳・解放カードを全て開放</button>
     <button class="btn sub" id="sDan">テスト：全職業の段位を全て開放</button>
     <button class="btn sub" id="sReset">閃き帳・解放カード・段位・中断データを消す</button>
@@ -3419,6 +3480,7 @@ function showSettings(back){
   $('#sAll').onclick = () => { LOCK_IDS.forEach(k => unlocked[k] = true); save('bs2_unlock2', unlocked); book = FLASH_IDS.slice(); saveBook(); FLASH_IDS.forEach(id => mastery[id] = Math.max(1, mastery[id] || 0)); saveMastery(); toast('閃き帳を全て開放しました'); };
   $('#sReset').onclick = () => { unlocked = {}; save('bs2_unlock2', unlocked); book = []; saveBook(); mastery = {}; saveMastery(); save('bs2_run', null); danMax = {}; save('bs2_dan', danMax); toast('消去しました'); };
   $('#sDan').onclick = () => { Object.keys(JOBS).forEach(j => danMax[j] = 10); save('bs2_dan', danMax); toast('段位を全て開放しました'); };
+  $('#sTut').onclick = () => { save('bs2_tut', null); save('bs2_tutmap', null); toast('次の地図と戦闘で案内が出ます'); };
   $('#sBack').onclick = back;
 }
 
@@ -3762,12 +3824,22 @@ function showNetMenu(){
   $('#nJoin').onclick = () => { if (!nameOk()) return; const c = $('#nCode').value.trim().toUpperCase(); if (!/^[A-Z0-9]{5}$/.test(c)) return toast('合言葉は5文字です'); netJoin(c); };
   $('#nBack').onclick = showTitle;
 }
+/* 通信のエラーを日本語で */
+function netErrJa(e){
+  const t = (e && (e.type || e.code)) || '', m = String((e && e.message) || e || '');
+  if (t === 'browser-incompatible' || /WebRTC/i.test(m)) return 'この画面では通信の機能が使えませんでした。ブラウザ（Safari・Chrome）で開いたゲームから試してください。';
+  if (t === 'peer-unavailable') return '部屋が見つかりませんでした。合言葉が合っているか、ホストが部屋を開いたままか確かめてください。';
+  if (t === 'network' || t === 'socket-error' || t === 'socket-closed' || t === 'disconnected' || t === 'upstream_error') return '通信がつながりませんでした。電波のよい場所で、もう一度試してください。';
+  if (t === 'server-error' || t === 'unavailable-id') return '通信のサーバーが混み合っています。少し待ってから、もう一度試してください。';
+  if (t === 'not_permitted' || t === 'not_granted') return 'このゲームを開く権限がないため、部屋に入れませんでした。';
+  return '通信がうまくいきませんでした。もう一度試してください。' + (m && !/[a-z]{4}/i.test(m) ? `（${m}）` : '');
+}
 /* ---- ホスト ---- */
 async function netHost(){
   NET.role = 'host'; NET.code = netCode(); NET.peers = {}; NET.transport = makeTransport();
   openOv('<h2>部屋を作っています…</h2>');
   try { await NET.transport.host(NET_PREFIX + NET.code, c => netOnConn(c)); }
-  catch(e) { NET.role = null; openOv(`<h2>つながりませんでした</h2><p style="text-align:center">${netEsc(e.message || e.type || e)}</p><button class="btn sub" id="nBack">戻る</button>`); $('#nBack').onclick = showNetMenu; return; }
+  catch(e) { NET.role = null; openOv(`<h2>つながりませんでした</h2><p style="text-align:center">${netEsc(netErrJa(e))}</p><button class="btn sub" id="nBack">戻る</button>`); $('#nBack').onclick = showNetMenu; return; }
   NEXT.allies = []; hostLobby();
 }
 function netOnConn(c){
@@ -3914,7 +3986,7 @@ async function netJoin(code){
   NET.role = 'client'; NET.code = code; NET.transport = makeTransport();
   NET.ovLocal = true; openOv('<h2>部屋に入っています…</h2>'); NET.ovLocal = false;
   try { NET.hostConn = await NET.transport.join(NET_PREFIX + code); }
-  catch(e) { NET.role = null; NET.ovLocal = true; openOv(`<h2>入れませんでした</h2><p style="text-align:center">合言葉を確かめてください。（${netEsc(e.message || e.type || e)}）</p><button class="btn sub" id="nBack">戻る</button>`); NET.ovLocal = false; $('#nBack').onclick = showNetMenu; return; }
+  catch(e) { NET.role = null; NET.ovLocal = true; openOv(`<h2>入れませんでした</h2><p style="text-align:center">${netEsc(netErrJa(e))}</p><button class="btn sub" id="nBack">戻る</button>`); NET.ovLocal = false; $('#nBack').onclick = showNetMenu; return; }
   NET.myJob = NET.myJob || 'kenshi';
   save('bs2_lastroom', {code, at: Date.now()});
   NET.hostConn.on('open', () => NET.hostConn.send({t:'hello', name:NET.name, job:NET.myJob, token:NET.token}));
