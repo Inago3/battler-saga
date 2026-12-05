@@ -3736,7 +3736,7 @@ function roomTransport(){
   const pending = {}; const busy = {};
   async function sendRaw(to, d){
     const k = ++seq, str = await packMsg(d), size = str[0] === 'z' ? 3000 : 1000, n = Math.ceil(str.length / size) || 1;
-    for (let i = 0; i < n; i++) { try { await T.r.emit('m', {to, from:me, k, i, n, s:str.slice(i * size, (i + 1) * size)}); } catch(e){} if (n > 2) await sleep(30); }
+    for (let i = 0; i < n; i++) { try { await T.r.emit('m', {c:T.code, to, from:me, k, i, n, s:str.slice(i * size, (i + 1) * size)}); } catch(e){ T.lastErr = e; } if (n > 2) await sleep(30); }
   }
   async function send(to, d){
     if (d && d.t === 'state') { pending[to] = d; if (busy[to]) return; busy[to] = true;
@@ -3746,7 +3746,7 @@ function roomTransport(){
   }
   T.broadcast = d => send('*', d);
   async function onMsg(msg, deliver){
-    const m = msg.data; if (!m || typeof m !== 'object' || typeof m.s !== 'string' || m.from === me) return;
+    const m = msg.data; if (!m || typeof m !== 'object' || typeof m.s !== 'string' || m.from === me || m.c !== T.code) return;
     if (m.to !== me && m.to !== '*' && !(m.to === 'host' && T.isHost)) return;
     const key = m.from + ':' + m.k, b = bufs[key] = bufs[key] || {n:m.n, parts:[], got:0, at:Date.now()};
     if (b.parts[m.i] == null) { b.parts[m.i] = m.s; b.got++; }
@@ -3756,9 +3756,11 @@ function roomTransport(){
     if (d && d.t === 'state') { if ((lastState[m.from] || 0) > m.k) return; lastState[m.from] = m.k; }
     deliver(m.from, msg.peer, d);
   }
+  // 名前つきの部屋が使えない環境もあるので、使えなければ全員共通の部屋で合言葉を付けてやり取りする
+  async function openRoom(id){ T.code = id.toLowerCase(); try { return await ROOM.ns.join(T.code); } catch(e) { if (e && e.code === 'invalid_argument') throw e; return ROOM.ns; } }
   const mkConn = (peer, to) => ({peer, handlers:{}, send: d => { send(to, d); }, on(ev, f){ this.handlers[ev] = f; }});
   T.host = async function(id, onConn){
-    T.isHost = true; T.r = await ROOM.ns.join(id.toLowerCase());
+    T.isHost = true; T.r = await openRoom(id);
     T.r.on('m', msg => onMsg(msg, (from, peerLabel, d) => {
       let c = T.conns[from];
       if (!c) { c = T.conns[from] = mkConn(from, from); T.peerOf[from] = peerLabel; onConn(c); }
@@ -3767,7 +3769,7 @@ function roomTransport(){
     T.r.onPeers(ch => ch.left.forEach(p => { for (const f in T.peerOf) if (T.peerOf[f] === p.peer) { const c = T.conns[f]; delete T.conns[f]; delete T.peerOf[f]; c && c.handlers.close && c.handlers.close(); } }));
   };
   T.join = async function(id){
-    T.r = await ROOM.ns.join(id.toLowerCase());
+    T.r = await openRoom(id);
     const c = mkConn('host', 'host');
     T.r.on('m', msg => onMsg(msg, (from, peerLabel, d) => { T.hostFrom = T.hostFrom || from; if (from !== T.hostFrom) return; c.handlers.data && c.handlers.data(d); }));
     // 合図(hello)が落ちることがあるので、ホストから返事が来るまで数回送り直す。来なければ切断扱い
