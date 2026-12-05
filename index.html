@@ -1384,7 +1384,7 @@ function usePotion(i){
 }
 const initDeck = j => Array(5).fill(JOBS[j].basic).concat(['guard','guard','guard','guard','kiai']);
 /* 段位：職業ごとに10段階。1段目は今の難易度、クリアで次の段が開く */
-const GAME_VER = '12/05-6';
+const GAME_VER = '12/05-7';
 const DAN = ['入門','初伝','中伝','奥伝','目録','免許','皆伝','師範','宗家','天下無双'];
 const DAN_RULE = ['敵のHP-20%・攻撃-1（練習）','敵のHP-10%','いつもの難易度','強敵のHP+10%・敵が「大技」を溜め、「背水」になる','雑兵のHP+10%・「仲間を呼ぶ」「鼓舞」する敵','幕の主のHP+10%・攻撃に「弱体化」が付く','開始時の最大HP-5・「双子」の敵（同じターンに倒さないと蘇る）','休息の回復30%→25%・雑兵の攻撃+1','強敵・幕の主の攻撃+1・開始時に呪い「迷い」','開始時の小判0・幕の主のHP+20%・仕掛けが増える'];
 let danMax = load('bs2_dan', {});
@@ -4257,7 +4257,7 @@ function hostOnMsg(peer, d){
   if (d.t === 'evCard') return hostEvCard(k, peer, d);
   if (d.t === 'restPick') return hostRestPick(k, peer, d);
   if (d.t === 'play') return hostRemotePlay(k, +d.uid, d.ally == null ? null : +d.ally, 0, d.tgt == null ? null : +d.tgt);
-  if (d.t === 'end') { hostReady(k); return; }
+  if (d.t === 'end') { if (d.tn != null && S && +d.tn !== S.turnNo) return; hostReady(k); return; }
   if (d.t === 'pick') { const a = RUN.allies[k - 1]; if (a && CARDS[d.id] && !CARDS[d.id].up && a.deck.length < 40) { a.deck.push(d.id); toast(`${a.name}は「${CARDS[d.id].name}」を加えた`); } return; }
 }
 /* 参加者がカードを使った（ホストが計算する） */
@@ -4310,7 +4310,9 @@ function hostReady(k){
   tryResolveTurn();
 }
 function tryResolveTurn(){
-  if (!S || S.over || S.busy) return;
+  if (!S || S.over) return;
+  if (S.busy) { clearTimeout(tryResolveTurn.t); tryResolveTurn.t = setTimeout(tryResolveTurn, 200); return; }   // 誰かのカードを計算中なら、終わってからもう一度
+  if (humansWaiting()) return;
   if (humansWaiting()) return;
   endTurn();
 }
@@ -4382,8 +4384,16 @@ function clientCheckPending(){
   const pp = NET.pendPlay; if (!pp || !S) return;
   if (Date.now() - pp.at > 3000) { if (pp.tries >= 3) { NET.pendPlay = null; toast('カードが届きませんでした。もう一度使ってください'); render(); return; } pp.tries++; pp.at = Date.now(); NET.hostConn.send(pp.msg); }
 }
-setInterval(() => { if (NET.role === 'client') clientCheckPending(); }, 1000);
-function netEnd(){ if (!S || S.over) return; NET.readyTurn = S.turnNo; NET.readyAt = Date.now(); NET.hostConn.send({t:'end'}); render(); }
+setInterval(() => {
+  if (NET.role === 'client') { clientCheckPending(); clientCheckEnd(); }
+  if (NET.role === 'host' && S && !S.over && !S.busy && S.party && S.ready && humanIdx().some(i => S.ready[i]) && !humansWaiting()) endTurn();
+}, 1000);
+// 「ターン終了」がホストに届いていなければ送り直す
+function clientCheckEnd(){
+  if (!S || S.over || NET.readyTurn !== S.turnNo || (S.ready && S.ready[S.me])) return;
+  if (Date.now() - (NET.readyAt || 0) > 2500 && (NET.endTries || 0) < 5) { NET.endTries = (NET.endTries || 0) + 1; NET.readyAt = Date.now(); NET.hostConn.send({t:'end', tn:S.turnNo}); }
+}
+function netEnd(){ if (!S || S.over) return; NET.endTries = 0; NET.readyTurn = S.turnNo; NET.readyAt = Date.now(); NET.hostConn.send({t:'end', tn:S.turnNo}); render(); }
 // 参加者が「ターン終了」済みか：ホストの記録を正とし、押した直後（返事待ちの4秒）だけ手元の記録も使う
 function clientReady(){ if (!S) return false; if (S.ready && S.ready[S.me]) return true; return NET.readyTurn === S.turnNo && Date.now() - (NET.readyAt || 0) < 4000; }
 function clientOnMsg(d){
