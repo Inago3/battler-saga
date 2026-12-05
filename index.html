@@ -768,6 +768,22 @@ html,body{background:#F7F1E3}
 #detail .box.unit .long{font-size:13.5px}
 #detail .box.unit .sec .ricon{width:1.4em;height:1.4em}
 .eBox,.pm{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+
+/* 報酬画面の持ち物 */
+details.bag{margin:8px 0;border:1px solid var(--line);border-radius:10px;padding:6px 10px;background:rgba(255,253,247,.6);font-size:13px}
+details.bag summary{cursor:pointer;font-weight:700;color:#8a3a14}
+details.bag .bagH{margin-top:6px;font-weight:700;color:var(--mute);font-size:12px}
+details.bag .bagRow{line-height:1.55;margin:3px 0}
+details.bag .ricon{width:1.4em;height:1.4em}
+/* 地図の道メモ */
+.memoBar{position:sticky;top:0;z-index:6;display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:4px 0;padding:6px 4px;background:rgba(247,241,227,.92);border-radius:10px}
+.memoBar button{border:1.5px solid #B89B62;background:#FFFDF7;border-radius:8px;padding:5px 10px;font-size:13px;font-weight:700;color:var(--ink)}
+.memoBar button.on{background:#E8452F;color:#fff;border-color:#B53A26}
+.memoBar span{font-size:11px;color:var(--mute);flex:1 1 100%}
+#memoSvg{position:absolute;left:0;top:0;z-index:4;pointer-events:none;fill:none;stroke:#E8452F;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;opacity:.8}
+#mapBox.pen #memoSvg{pointer-events:auto;touch-action:none;cursor:crosshair}
+#mapBox.pen{outline:2px dashed rgba(232,69,47,.5);outline-offset:4px;border-radius:8px}
+.verInfo{text-align:center;font-size:10px;color:var(--mute);margin-top:4px}
 </style>
 </head>
 <body>
@@ -1337,6 +1353,7 @@ function usePotion(i){
 }
 const initDeck = j => Array(5).fill(JOBS[j].basic).concat(['guard','guard','guard','guard','kiai']);
 /* 段位：職業ごとに10段階。1段目は今の難易度、クリアで次の段が開く */
+const GAME_VER = '12/05-2';
 const DAN = ['入門','初伝','中伝','奥伝','目録','免許','皆伝','師範','宗家','天下無双'];
 const DAN_RULE = ['敵のHP-20%・攻撃-1（練習）','敵のHP-10%','いつもの難易度','強敵のHP+10%・敵が「大技」を溜め、「背水」になる','雑兵のHP+10%・「仲間を呼ぶ」「鼓舞」する敵','幕の主のHP+10%・攻撃に「弱体化」が付く','開始時の最大HP-5・「双子」の敵（同じターンに倒さないと蘇る）','休息の回復30%→25%・雑兵の攻撃+1','強敵・幕の主の攻撃+1・開始時に呪い「迷い」','開始時の小判0・幕の主のHP+20%・仕掛けが増える'];
 let danMax = load('bs2_dan', {});
@@ -1410,7 +1427,7 @@ function showTitle(){
     ${(() => { const lr = load('bs2_lastroom', null); return lr && Date.now() - lr.at < 6 * 3600e3 ? `<button class="btn sub" id="tRejoin">前の部屋「${lr.code}」に戻る</button>` : ''; })()}
     <button class="btn sub" id="tNet">みんなで遊ぶ</button>
     <div class="tRow"><button class="btn sub" id="tBook">閃き帳 ${book.length}/${FLASH_IDS.length}</button><button class="btn sub" id="tSet">しつらえ</button></div><div class="tRow" style="margin-top:8px"><button class="btn sub" id="tSnd">${SND.on.se ? '🔊 効果音：オン' : '🔇 効果音：オフ'}</button><button class="btn sub" id="tBgm">${SND.on.bgm ? '🎵 BGM：オン' : '🎵 BGM：オフ'}</button></div><p id="sndStat" style="text-align:center;font-size:11px;color:var(--mute);margin:4px 0 0"></p>
-    <div class="danInfo">${Object.keys(JOBS).map(j => `${danLabel(j, danOf(j))}`).join('　')}</div></div>`);
+    <div class="danInfo">${Object.keys(JOBS).map(j => `${danLabel(j, danOf(j))}`).join('　')}</div><div class="verInfo">版 ${GAME_VER}</div></div>`);
   if (hasRun) $('#tContinue').onclick = () => {
     RUN = load('bs2_run', null);
     if (!RUN.act) { save('bs2_run', null); toast('古い形式の中断データは消去しました'); return showTitle(); }
@@ -1617,6 +1634,24 @@ function reachable(){
   if (RUN.pos.r === ROWS - 1) return [`${ROWS},3`];
   return RUN.map[RUN.pos.r][RUN.pos.c].next.map(c => `${RUN.pos.r + 1},${c}`);
 }
+/* ===== 地図の道メモ：指で線を引いて、行くルートを書いておける（幕ごと・中断しても残る） ===== */
+const MEMO = {pen:false};
+function memoStrokes(){ if (!RUN) return []; if (!RUN.memo || RUN.memo.act !== RUN.act) RUN.memo = {act: RUN.act, s: []}; return RUN.memo.s; }
+const memoPaths = () => memoStrokes().map(p => `<path d="M${p}" />`).join('');
+function bindMemo(){
+  const svg = $('#memoSvg'); if (!svg) return;
+  const keepScroll = f => { const ov = $('#ov'), y = ov.scrollTop; f(); $('#ov').scrollTop = y; };
+  $('#mPen').onclick = () => keepScroll(() => { MEMO.pen = !MEMO.pen; showMap(); });
+  $('#mUndo').onclick = () => { memoStrokes().pop(); saveRun(); svg.innerHTML = memoPaths(); };
+  $('#mErase').onclick = () => { if (!memoStrokes().length) return; RUN.memo.s = []; saveRun(); svg.innerHTML = ''; toast('道メモを消しました'); };
+  let cur = null, path = null, last = null;
+  const pt = e => { const r = svg.getBoundingClientRect(); return [Math.round(e.clientX - r.left), Math.round(e.clientY - r.top)]; };
+  svg.addEventListener('pointerdown', e => { if (!MEMO.pen) return; e.preventDefault(); svg.setPointerCapture(e.pointerId); last = pt(e); cur = [last.join(',')];
+    path = document.createElementNS('http://www.w3.org/2000/svg', 'path'); path.setAttribute('d', 'M' + cur[0]); svg.appendChild(path); });
+  svg.addEventListener('pointermove', e => { if (!cur) return; const p = pt(e); if (Math.abs(p[0] - last[0]) + Math.abs(p[1] - last[1]) < 4) return; last = p; cur.push(p.join(',')); path.setAttribute('d', 'M' + cur.join(' L')); });
+  const end = () => { if (!cur) return; if (cur.length > 1) { memoStrokes().push(cur.join(' L')); if (memoStrokes().length > 60) memoStrokes().shift(); saveRun(); } else path.remove(); cur = null; path = null; };
+  svg.addEventListener('pointerup', end); svg.addEventListener('pointercancel', end);
+}
 function showMap(){
   bgm('map');
   OV_BG = 'map';
@@ -1649,7 +1684,8 @@ function showMap(){
     ${RUN.relics.length ? `<div class="relicRow">護符：${relicBadges()}</div>` : ''}${(RUN.allies || []).map((a, i) => (a.relics || []).length ? `<div class="relicRow">${netEsc(memberName(i + 1))}の護符：${relicBadges(i + 1)}</div>` : '').join('')}
     <div class="relicRow">丸薬：<span class="potHost">${potBadges()}</span><span style="font-size:11px;color:var(--mute)">（タップで詳細）</span></div>
     <div class="legend">${['zako','strong','event','rest','shop','treasure'].map(t => `<span><i class="mnode ${t} lg">${NODE_INFO[t].icon}</i>${NODE_INFO[t].label.replace(/（.*）/, '')}</span>`).join('')}</div>
-    <div id="mapBox" style="position:relative;width:${W}px;height:${H}px;margin:0 auto"><svg width="${W}" height="${H}" style="position:absolute;left:0;top:0">${lines}</svg>${nodes}</div>
+    <div class="memoBar"><button id="mPen" class="${MEMO.pen ? 'on' : ''}">✏️ 道メモ${MEMO.pen ? '：書く' : ''}</button><button id="mUndo">↶ 1つ戻す</button><button id="mErase">消す</button><span>${MEMO.pen ? '指でなぞって線を引く（地図を動かすときは✏️をもう一度押す）' : '✏️を押すと、行くルートを線でメモできる'}</span></div>
+    <div id="mapBox" class="${MEMO.pen ? 'pen' : ''}" style="position:relative;width:${W}px;height:${H}px;margin:0 auto"><svg width="${W}" height="${H}" style="position:absolute;left:0;top:0">${lines}</svg>${nodes}<svg id="memoSvg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${memoPaths()}</svg></div>
     <button class="btn sub" id="mDeck">デッキを見る</button>
     <button class="btn sub" id="mQuit">タイトルへ（中断して保存）</button>`);
   $('#mapGo').classList.remove('open');
@@ -1666,6 +1702,7 @@ function showMap(){
   });
   $('#mDeck').onclick = () => showDeck(RUN.deck, showMap);
   $('#mQuit').onclick = showTitle;
+  bindMemo();
   // 進める段が見えるようにスクロール
   const target = document.querySelector('#ov .mnode.can');
   if (target) { const ov = $('#ov'); ov.scrollTop = Math.max(0, $('#mapBox').offsetTop + parseFloat(target.style.top) - ov.clientHeight / 2); }
@@ -3044,7 +3081,7 @@ function renderAllies(){
 }
 function addLog(text, cls = ''){ if (!S) return; S.log.push({text, cls}); }
 let toastT;
-function toast(t){ const el = $('#toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(() => el.style.display = 'none', 1800); }
+function toast(t, ms){ const el = $('#toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(() => el.style.display = 'none', ms || 1800); }
 
 /* ----- 閃き演出 ----- */
 let audioCtx = null;
@@ -3303,11 +3340,19 @@ function showReward(){
   const potHTML = () => potNew
     ? `<div class="relicGet"><span class="relicBig">${POTIONS[potNew].icon}</span><div><b>丸薬「${POTIONS[potNew].name}」が落ちている</b><br>${POTIONS[potNew].desc}<br>
         <span style="font-size:12px">丸薬は${POT_MAX}個まで。持っている物と交換する：</span><br>
-        ${potAsk == null ? RUN.potions.map((k, i) => `<button class="choice potSwap" data-i="${i}" style="margin:4px 4px 0 0">${POTIONS[k].icon}${POTIONS[k].name}を捨てる</button>`).join('')
-          : `<div class="confirmBox"><b>${POTIONS[RUN.potions[potAsk]].icon}${POTIONS[RUN.potions[potAsk]].name}を捨てて、${POTIONS[potNew].icon}${POTIONS[potNew].name}を拾いますか？</b>
+        ${potAsk == null ? RUN.potions.map((k, i) => `<button class="choice potSwap" data-i="${i}" style="margin:4px 4px 0 0;text-align:left">${ic(POTIONS[k])}${POTIONS[k].name}を捨てる<br><small style="color:var(--mute)">${POTIONS[k].desc}</small></button>`).join('')
+          : `<div class="confirmBox"><b>${ic(POTIONS[RUN.potions[potAsk]])}${POTIONS[RUN.potions[potAsk]].name}を捨てて、${ic(POTIONS[potNew])}${POTIONS[potNew].name}を拾いますか？</b><br><small>捨てる：${POTIONS[RUN.potions[potAsk]].desc}<br>拾う：${POTIONS[potNew].desc}</small>
              <button class="btn" id="potSwapYes">捨てて拾う</button><button class="btn sub" id="potSwapNo">やめる</button></div>`}
         <button class="choice" id="potSkip" style="margin-top:4px">拾わない</button></div></div>`
     : potMsg ? `<div class="relicGet"><span class="relicBig">${potIcon}</span><div><b>${potMsg}</b></div></div>` : '';
+  // 持っている丸薬・護符の効果（報酬を選ぶときに見比べられるように）
+  const bagHTML = () => {
+    const ps = RUN.potions || [], rs = relicsOf(0) || [];
+    if (!ps.length && !rs.length) return '';
+    return `<details class="bag"${potNew ? ' open' : ''}><summary>持ち物の効果を見る（丸薬${ps.length}・護符${rs.length}）</summary>
+      ${ps.length ? `<div class="bagH">丸薬</div>${ps.map(k => `<div class="bagRow">${ic(POTIONS[k])}<b>${POTIONS[k].name}</b>：${POTIONS[k].desc}</div>`).join('')}` : ''}
+      ${rs.length ? `<div class="bagH">護符</div>${rs.map(k => RELICS[k] ? `<div class="bagRow">${ic(RELICS[k])}<b>${RELICS[k].name}</b>：${RELICS[k].desc}</div>` : '').join('')}` : ''}</details>`;
+  };
   const bindPot = rerender => {
     document.querySelectorAll('#ov .potSwap').forEach(b => b.onclick = () => { potAsk = +b.dataset.i; rerender(); });
     const sy = $('#potSwapYes'); if (sy) sy.onclick = () => { const i = potAsk; potAsk = null; RUN.potions[i] = potNew; potIcon = POTIONS[potNew].icon; potMsg = `丸薬「${POTIONS[potNew].name}」と交換した`; potNew = null; rerender(); };
@@ -3328,7 +3373,7 @@ function showReward(){
   RUN.gold = (RUN.gold || 0) + gold;
   const headBase = `<h2>勝 利</h2><p style="text-align:center">${S.title}を${S.turnNo}ターンで撃破。残りHP ${RUN.hp}/${RUN.max}<br>小判 🪙+${gold}（所持 ${RUN.gold}）</p>${relicHTML}${allyGot.length ? `<p class="allyGot">仲間：${allyGot.join('／')}</p>` : ''}`;
   if (RUN.relics.includes('hannya')) {
-    const r0 = () => { openOv(headBase + potHTML() + '<p style="text-align:center">般若の面の呪いで、カードの報酬はない。</p><button class="btn" id="rNext">先へ進む</button>'); bindPot(r0); $('#rNext').onclick = nextFloor; };
+    const r0 = () => { openOv(headBase + potHTML() + bagHTML() + '<p style="text-align:center">般若の面の呪いで、カードの報酬はない。</p><button class="btn" id="rNext">先へ進む</button>'); bindPot(r0); $('#rNext').onclick = nextFloor; };
     r0();
     return;
   }
@@ -3338,7 +3383,7 @@ function showReward(){
   if (S.rank === 'strong' && !rewardIds.some(id => CARDS[id].cls === 'sup')) rewardIds[n - 1] = rpool.find(id => CARDS[id].cls === 'sup' && !rewardIds.includes(id));
   rewardSel = null;
   const render = () => {
-    openOv(`${headBase}${potHTML()}
+    openOv(`${headBase}${potHTML()}${bagHTML()}
       <h3>報酬：1枚選んでデッキに加える${n === 4 ? '（招き猫で4枚）' : ''}</h3>
       <div class="cardGrid">${rewardIds.map(id => cardHTML({id}, {pick: rewardSel === id}).replace('class="card', `data-id="${id}" class="card`)).join('')}</div>
       <button class="btn" id="rOk" ${rewardSel ? '' : 'disabled'}>${rewardSel ? CARDS[rewardSel].name + 'を加える' : 'カードを選ぶ'}</button>
@@ -3936,7 +3981,7 @@ function showNetMenu(){
     <button class="btn" id="nHost">部屋を作る</button>
     <h3>部屋に入る</h3><input id="nCode" class="netInput" maxlength="5" placeholder="合言葉（5文字）" value="${netEsc(fromLink)}" style="text-transform:uppercase;letter-spacing:.2em">
     <button class="btn sub" id="nJoin">入る</button>
-    <p class="danRule">同じスマホのブラウザで2つのタブを開いて試すときは、アドレスの末尾に ?net=local を付けてください。</p>
+    <p class="danRule">同じスマホのブラウザで2つのタブを開いて試すときは、アドレスの末尾に ?net=local を付けてください。　版 ${GAME_VER}</p>
     <button class="btn sub" id="nBack">戻る</button>`);
   const nameOk = () => { const n = $('#nName').value.trim().slice(0, 8); if (!n) { toast('名前を入れてください'); return null; } NET.name = n; save('bs2_name', n); return n; };
   $('#nHost').onclick = () => { if (nameOk()) netHost(); };
@@ -4017,6 +4062,7 @@ function hostStart(){
 function hostOnMsg(peer, d){
   const p = NET.peers[peer]; if (!p || !d || typeof d !== 'object') return;
   if (d.t === 'hello') {
+    if (d.ver !== GAME_VER) netSendTo(peer, {t:'ver', v:GAME_VER});
     p.name = String(d.name || '？').slice(0, 8); p.job = JOBS[d.job] ? d.job : 'kenshi'; p.token = String(d.token || '');
     // ゲーム中：同じ端末（席の印が同じ）なら、元の席に戻す
     if (NET.started && RUN && RUN.allies) {
@@ -4116,7 +4162,7 @@ async function netJoin(code){
   catch(e) { NET.role = null; NET.ovLocal = true; openOv(`<h2>入れませんでした</h2><p style="text-align:center">${netEsc(netErrJa(e))}</p><button class="btn sub" id="nBack">戻る</button>`); NET.ovLocal = false; $('#nBack').onclick = showNetMenu; return; }
   NET.myJob = NET.myJob || 'kenshi';
   save('bs2_lastroom', {code, at: Date.now()});
-  NET.hostConn.on('open', () => NET.hostConn.send({t:'hello', name:NET.name, job:NET.myJob, token:NET.token}));
+  NET.hostConn.on('open', () => NET.hostConn.send({t:'hello', name:NET.name, job:NET.myJob, token:NET.token, ver:GAME_VER}));
   NET.hostConn.on('data', clientOnMsg);
   NET.hostConn.on('close', () => clientLost());
 }
@@ -4158,6 +4204,7 @@ function clientOnMsg(d){
   if (!d || typeof d !== 'object') return;
   if (d.t === 'lobby') { NET.lobby = d.list; NET.lobbyDan = d.dan; if (!RUN) clientLobby(d.list); return; }
   if (d.t === 'start') { NET.me = d.k; NET.started = true; NET.lost = false; toast(d.rejoin ? '元の席に戻りました' : '旅立ち！'); return; }
+  if (d.t === 'ver') { toast(`ホストと版が違います（ホスト：${String(d.v).slice(0, 12)}／あなた：${GAME_VER}）。両方ともゲームを開き直してください`, 5000); return; }
   if (d.t === 'full') { toast('この部屋は旅の途中で、空いている席がありません'); return; }
   if (d.t === 'bye') { NET.role = null; toast('ホストが部屋を閉じました'); showTitle(); return; }
   if (d.t === 'reward') { clientReward(d.opts || []); return; }
