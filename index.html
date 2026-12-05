@@ -3857,18 +3857,22 @@ function hostOnClose(peer){
 function hostLobby(){
   if (RUN && RUN.allies && RUN.allies.some(a => a.remote)) return; // ゲーム中
   const ps = Object.entries(NET.peers);
-  const link = `${location.origin}${location.pathname}?room=${NET.code}`;
+  const inClaude = NET.transport && NET.transport.kind === 'room';
+  // claude.ai版はページのアドレスが部屋のリンクにならないので、ゲームのURLと合言葉をまとめて送る
+  const link = inClaude ? 'https://claude.ai/artifact/5DqwWzhCyD5uxrie589bUy' : `${location.origin}${location.pathname}?room=${NET.code}`;
+  const invite = inClaude ? `戦人・嵯峨（バトラーサガ）で一緒に遊ぼう！\nゲームを開いて「みんなで遊ぶ」→ 合言葉「${NET.code}」で入ってね。\n${link}` : link;
   NET.ovLocal = true;
   openOv(`<h2>部屋：${NET.code}</h2>
-    <p style="text-align:center">合言葉 <b style="font-size:22px;letter-spacing:.2em">${NET.code}</b> を伝えるか、このリンクを送ってください。</p>
-    ${NET.transport && NET.transport.kind === 'room' ? '<p class="danRule">claude.aiの中では、このゲームを開ける人（共有した相手）が、ゲームを開いて「みんなで遊ぶ」から合言葉を入れると参加できます。</p>' : `<div class="netLink">${netEsc(link)}</div><button class="btn sub" id="nCopy">リンクをコピー</button>`}
+    <p style="text-align:center">合言葉 <b style="font-size:22px;letter-spacing:.2em">${NET.code}</b> を伝えるか、下のリンクを送ってください。</p>
+    <div class="netLink">${netEsc(link)}</div><button class="btn sub" id="nCopy">${inClaude ? 'リンクと合言葉をコピー' : 'リンクをコピー'}</button>
+    ${inClaude ? '<p class="danRule">リンクを開いて「みんなで遊ぶ」から合言葉を入れると参加できます。相手がこのゲームを開くには、claude.aiでこのゲームを共有しておく必要があります。</p>' : ''}
     <h3>集まった人（${ps.length + 1}/4）</h3>
     <div class="netList"><div>👑 ${netEsc(NET.name)}（あなた）：${JOBS[NEXT.job].name}</div>${ps.map(([id, p]) => `<div>${netEsc(p.name)}：${JOBS[p.job] ? JOBS[p.job].name : '？'}</div>`).join('')}</div>
     <h3>あなたの職業</h3><div class="seg" id="nJob">${Object.keys(JOBS).map(j => `<button data-j="${j}" class="${NEXT.job === j ? 'on' : ''}">${JOBS[j].name}</button>`).join('')}</div>
     <button class="btn" id="nStart" ${ps.length ? '' : 'disabled'}>${ps.length ? `${ps.length + 1}人で旅立つ` : '仲間を待っています…'}</button>
     <button class="btn sub" id="nClose">部屋を閉じる</button>`);
   NET.ovLocal = false;
-  if ($('#nCopy')) $('#nCopy').onclick = () => { try { navigator.clipboard.writeText(link).then(() => toast('コピーしました')).catch(() => toast('コピーできませんでした')); } catch(e) { toast('コピーできませんでした'); } };
+  if ($('#nCopy')) $('#nCopy').onclick = () => { try { navigator.clipboard.writeText(invite).then(() => toast('コピーしました')).catch(() => toast('コピーできませんでした')); } catch(e) { toast('コピーできませんでした'); } };
   document.querySelectorAll('#nJob button').forEach(b => b.onclick = () => { NEXT.job = b.dataset.j; hostLobby(); netLobbySync(); });
   $('#nStart').onclick = hostStart;
   $('#nClose').onclick = () => { netBroadcast({t:'bye'}); NET.role = null; NET.started = false; NET.peers = {}; showTitle(); };
