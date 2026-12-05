@@ -670,6 +670,7 @@ html,body{background:#F7F1E3}
 .netList{display:flex;flex-direction:column;gap:6px;font-weight:700;color:var(--ink)}
 .netList div{background:var(--paper-raised);border:1.5px solid var(--edge);border-radius:8px;padding:8px 10px}
 .netMirror{pointer-events:none;opacity:.9}
+.netMirror .memoBar,.netMirror .memoBar button,.netMirror #mapBox.pen #memoSvg{pointer-events:auto}
 .netWait{text-align:center;font-weight:700;color:var(--shu-deep) !important}
 
 /* ===== デザイン仕上げ（Claude Designの案を反映 2026-11-25） ===== */
@@ -1353,7 +1354,7 @@ function usePotion(i){
 }
 const initDeck = j => Array(5).fill(JOBS[j].basic).concat(['guard','guard','guard','guard','kiai']);
 /* 段位：職業ごとに10段階。1段目は今の難易度、クリアで次の段が開く */
-const GAME_VER = '12/05-2';
+const GAME_VER = '12/05-3';
 const DAN = ['入門','初伝','中伝','奥伝','目録','免許','皆伝','師範','宗家','天下無双'];
 const DAN_RULE = ['敵のHP-20%・攻撃-1（練習）','敵のHP-10%','いつもの難易度','強敵のHP+10%・敵が「大技」を溜め、「背水」になる','雑兵のHP+10%・「仲間を呼ぶ」「鼓舞」する敵','幕の主のHP+10%・攻撃に「弱体化」が付く','開始時の最大HP-5・「双子」の敵（同じターンに倒さないと蘇る）','休息の回復30%→25%・雑兵の攻撃+1','強敵・幕の主の攻撃+1・開始時に呪い「迷い」','開始時の小判0・幕の主のHP+20%・仕掛けが増える'];
 let danMax = load('bs2_dan', {});
@@ -1635,21 +1636,36 @@ function reachable(){
   return RUN.map[RUN.pos.r][RUN.pos.c].next.map(c => `${RUN.pos.r + 1},${c}`);
 }
 /* ===== 地図の道メモ：指で線を引いて、行くルートを書いておける（幕ごと・中断しても残る） ===== */
-const MEMO = {pen:false};
+const MEMO = {pen:false}, MEMO_BOUND = new WeakSet();
 function memoStrokes(){ if (!RUN) return []; if (!RUN.memo || RUN.memo.act !== RUN.act) RUN.memo = {act: RUN.act, s: []}; return RUN.memo.s; }
-const memoPaths = () => memoStrokes().map(p => `<path d="M${p}" />`).join('');
+const memoPaths = () => memoStrokes().map(p => `<path d="M${p}" fill="none" stroke="#E8452F" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />`).join('');
 function bindMemo(){
   const svg = $('#memoSvg'); if (!svg) return;
   const keepScroll = f => { const ov = $('#ov'), y = ov.scrollTop; f(); $('#ov').scrollTop = y; };
-  $('#mPen').onclick = () => keepScroll(() => { MEMO.pen = !MEMO.pen; showMap(); });
-  $('#mUndo').onclick = () => { memoStrokes().pop(); saveRun(); svg.innerHTML = memoPaths(); };
-  $('#mErase').onclick = () => { if (!memoStrokes().length) return; RUN.memo.s = []; saveRun(); svg.innerHTML = ''; toast('道メモを消しました'); };
+  if (NET.role === 'client') {
+    // 参加者：ホストの地図の写しの上に書く。線はホストに送り、みんなの地図に出る
+    [$('#mPen'), $('#mUndo'), $('#mErase')].forEach(b => b && b.removeAttribute('disabled'));
+    $('#mapBox').classList.toggle('pen', MEMO.pen); $('#mPen').classList.toggle('on', MEMO.pen); $('#mPen').textContent = MEMO.pen ? '✏️ 道メモ：書く' : '✏️ 道メモ';
+    $('#mPen').onclick = () => { MEMO.pen = !MEMO.pen; bindMemo(); };
+    { const sp = document.querySelector('#ov .memoBar span'); if (sp) sp.textContent = MEMO.pen ? '指でなぞって線を引く（みんなの地図に出ます）' : '✏️を押すと、行くルートを線でメモできる（みんなで書ける）'; }
+    $('#mUndo').onclick = () => NET.hostConn.send({t:'memo', op:'undo'});
+    $('#mErase').onclick = () => NET.hostConn.send({t:'memo', op:'clear'});
+  } else {
+    $('#mPen').onclick = () => keepScroll(() => { MEMO.pen = !MEMO.pen; showMap(); });
+    $('#mUndo').onclick = () => { memoStrokes().pop(); saveRun(); svg.innerHTML = memoPaths(); netSync(); };
+    $('#mErase').onclick = () => { if (!memoStrokes().length) return; RUN.memo.s = []; saveRun(); svg.innerHTML = ''; toast('道メモを消しました'); netSync(); };
+  }
+  if (MEMO_BOUND.has(svg)) return; MEMO_BOUND.add(svg);
   let cur = null, path = null, last = null;
   const pt = e => { const r = svg.getBoundingClientRect(); return [Math.round(e.clientX - r.left), Math.round(e.clientY - r.top)]; };
   svg.addEventListener('pointerdown', e => { if (!MEMO.pen) return; e.preventDefault(); svg.setPointerCapture(e.pointerId); last = pt(e); cur = [last.join(',')];
-    path = document.createElementNS('http://www.w3.org/2000/svg', 'path'); path.setAttribute('d', 'M' + cur[0]); svg.appendChild(path); });
+    path = document.createElementNS('http://www.w3.org/2000/svg', 'path'); path.setAttribute('d', 'M' + cur[0]); [['fill','none'],['stroke','#E8452F'],['stroke-width','5'],['stroke-linecap','round'],['stroke-linejoin','round']].forEach(([a, v]) => path.setAttribute(a, v)); svg.appendChild(path); MEMO.drawing = true; });
   svg.addEventListener('pointermove', e => { if (!cur) return; const p = pt(e); if (Math.abs(p[0] - last[0]) + Math.abs(p[1] - last[1]) < 4) return; last = p; cur.push(p.join(',')); path.setAttribute('d', 'M' + cur.join(' L')); });
-  const end = () => { if (!cur) return; if (cur.length > 1) { memoStrokes().push(cur.join(' L')); if (memoStrokes().length > 60) memoStrokes().shift(); saveRun(); } else path.remove(); cur = null; path = null; };
+  const end = () => { MEMO.drawing = false; if (!cur) return;
+    if (cur.length > 1) { const st = cur.join(' L');
+      if (NET.role === 'client') NET.hostConn.send({t:'memo', op:'add', s: st.slice(0, 3000)});
+      else { memoStrokes().push(st); if (memoStrokes().length > 60) memoStrokes().shift(); saveRun(); netSync(); } }
+    else path.remove(); cur = null; path = null; };
   svg.addEventListener('pointerup', end); svg.addEventListener('pointercancel', end);
 }
 function showMap(){
@@ -3040,7 +3056,7 @@ function render(){
   $('#playerArea').classList.toggle('down', H.P.hp <= 0);
   renderAllies();
   if (NET.role === 'host') netSync();
-  const iReady = NET.role === 'client' ? NET.readyTurn === S.turnNo : !!(S.ready && S.ready[0]);
+  const iReady = NET.role === 'client' ? clientReady() : !!(S.ready && S.ready[0]);
   $('#endBtn').disabled = S.busy || S.over || iReady;
   $('#endBtn').innerHTML = iReady ? '待機<br>中' : 'ターン<br>終了';
   document.getElementById('party').classList.toggle('picking', S.pickMode != null);
@@ -4029,7 +4045,7 @@ function hostLobby(){
     <div class="netLink">${netEsc(link)}</div><button class="btn sub" id="nCopy">${inClaude ? 'リンクと合言葉をコピー' : 'リンクをコピー'}</button>
     ${inClaude ? '<p class="danRule">リンクを開いて「みんなで遊ぶ」から合言葉を入れると参加できます。相手がこのゲームを開くには、claude.aiでこのゲームを共有しておく必要があります。</p>' : ''}
     <h3>集まった人（${ps.length + 1}/4）</h3>
-    <div class="netList"><div>👑 ${netEsc(NET.name)}（あなた）：${JOBS[NEXT.job].name}</div>${ps.map(([id, p]) => `<div>${netEsc(p.name)}：${JOBS[p.job] ? JOBS[p.job].name : '？'}</div>`).join('')}</div>
+    <div class="netList"><div>👑 ${netEsc(NET.name)}（あなた）：${JOBS[NEXT.job].name}</div>${ps.map(([id, p]) => `<div>${netEsc(p.name)}：${JOBS[p.job] ? JOBS[p.job].name : '？'}${p.ver && p.ver !== GAME_VER ? `<span style="color:#C7341F;font-size:12px">　⚠版が違う（${netEsc(p.ver)}）：開き直してもらう</span>` : ''}</div>`).join('')}</div>
     <h3>あなたの職業</h3><div class="seg" id="nJob">${Object.keys(JOBS).map(j => `<button data-j="${j}" class="${NEXT.job === j ? 'on' : ''}">${JOBS[j].name}</button>`).join('')}</div>
     <h3>段位（${JOBS[NEXT.job].name}で選べるところまで）</h3><div class="seg danSeg" id="nDan">${DAN.slice(0, 10).map((d, i) => `<button data-d="${i + 1}" class="${(NEXT.dan || 1) === i + 1 ? 'on' : ''}" ${i + 1 > danOf(NEXT.job) ? 'disabled' : ''}>${d}</button>`).join('')}</div>
     <p class="danRule">【${DAN[(NEXT.dan || 1) - 1]}】${(NEXT.dan || 1) <= 3 ? DAN_RULE[(NEXT.dan || 1) - 1] : DAN_RULE.slice(3, NEXT.dan).join('／')}</p>
@@ -4062,7 +4078,7 @@ function hostStart(){
 function hostOnMsg(peer, d){
   const p = NET.peers[peer]; if (!p || !d || typeof d !== 'object') return;
   if (d.t === 'hello') {
-    if (d.ver !== GAME_VER) netSendTo(peer, {t:'ver', v:GAME_VER});
+    p.ver = String(d.ver || '古い版'); if (d.ver !== GAME_VER) netSendTo(peer, {t:'ver', v:GAME_VER});
     p.name = String(d.name || '？').slice(0, 8); p.job = JOBS[d.job] ? d.job : 'kenshi'; p.token = String(d.token || '');
     // ゲーム中：同じ端末（席の印が同じ）なら、元の席に戻す
     if (NET.started && RUN && RUN.allies) {
@@ -4081,6 +4097,12 @@ function hostOnMsg(peer, d){
   if (d.t === 'chestPick') { const ck = (RUN.allies || []).findIndex(a => a.remote === peer) + 1; if (ck > 0 && TREASURE && !TREASURE.done && TREASURE.opts.includes(d.k)) { TREASURE.picks[ck] = d.k; tryTreasure(); } return; }
   if (!S || !S.party) return;
   const k = S.party.findIndex(m => m.remote === peer); if (k < 1) return;
+  if (d.t === 'memo' && RUN) {
+    const st = memoStrokes();
+    if (d.op === 'add' && typeof d.s === 'string' && /^[0-9, L.-]+$/.test(d.s)) { st.push(d.s.slice(0, 3000)); if (st.length > 60) st.shift(); }
+    else if (d.op === 'undo') st.pop(); else if (d.op === 'clear') st.length = 0;
+    saveRun(); const sv = $('#memoSvg'); if (sv) sv.innerHTML = memoPaths(); netSync(); return;
+  }
   if (d.t === 'play') return hostRemotePlay(k, +d.uid, d.ally == null ? null : +d.ally, 0, d.tgt == null ? null : +d.tgt);
   if (d.t === 'end') { hostReady(k); return; }
   if (d.t === 'pick') { const a = RUN.allies[k - 1]; if (a && CARDS[d.id] && !CARDS[d.id].up && a.deck.length < 40) { a.deck.push(d.id); toast(`${a.name}は「${CARDS[d.id].name}」を加えた`); } return; }
@@ -4088,7 +4110,7 @@ function hostOnMsg(peer, d){
 /* 参加者がカードを使った（ホストが計算する） */
 async function hostRemotePlay(k, uid, ally, tries = 0, tg = null){
   if (!S || S.over) return;
-  if (S.busy) { if (tries < 40) setTimeout(() => hostRemotePlay(k, uid, ally, tries + 1, tg), 150); return; }
+  if (S.busy) { if (tries < 200) setTimeout(() => hostRemotePlay(k, uid, ally, tries + 1, tg), 150); return; }
   if (S.ready && S.ready[k]) return;
   if (!memberAlive(k)) return;
   S.busy = true;
@@ -4194,12 +4216,23 @@ function netPlay(uid){
   const d = CARDS[c.id];
   if (d.unplayable) return toast('このカードは使えない');
   if (d.cost > ME.mana) return toast('マナが足りない');
-  if (NET.readyTurn === S.turnNo) return;
+  if (clientReady()) return toast('ターン終了済みです');
   if (d.ally && aliveMembers().length > 1 && S.allyPick == null) { S.pickMode = S.pickMode === uid ? null : uid; S.sel = S.pickMode; render(); return; }
-  NET.hostConn.send({t:'play', uid, ally:S.allyPick, tgt:S.target});
-  S.allyPick = null; S.pickMode = null; S.sel = null;
+  const msg = {t:'play', uid, ally:S.allyPick, tgt:S.target};
+  NET.hostConn.send(msg); NET.pendPlay = {msg, at: Date.now(), tries: 0};
+  S.allyPick = null; S.pickMode = null; S.sel = null; render();
 }
-function netEnd(){ if (!S || S.over) return; NET.readyTurn = S.turnNo; NET.hostConn.send({t:'end'}); render(); }
+// 使ったカードがホストに届いていなければ（3秒たっても手札に残っていれば）送り直す
+function clientCheckPending(){
+  const pp = NET.pendPlay; if (!pp || !S) return;
+  const ME = memberData(S.me);
+  if (!ME || !ME.hand.some(c => c.uid === pp.msg.uid)) { NET.pendPlay = null; return; }
+  if (Date.now() - pp.at > 3000) { if (pp.tries >= 3) { NET.pendPlay = null; toast('カードが届きませんでした。もう一度使ってください'); return; } pp.tries++; pp.at = Date.now(); NET.hostConn.send(pp.msg); }
+}
+setInterval(() => { if (NET.role === 'client') clientCheckPending(); }, 1000);
+function netEnd(){ if (!S || S.over) return; NET.readyTurn = S.turnNo; NET.readyAt = Date.now(); NET.hostConn.send({t:'end'}); render(); }
+// 参加者が「ターン終了」済みか：ホストの記録を正とし、押した直後（返事待ちの4秒）だけ手元の記録も使う
+function clientReady(){ if (!S) return false; if (S.ready && S.ready[S.me]) return true; return NET.readyTurn === S.turnNo && Date.now() - (NET.readyAt || 0) < 4000; }
 function clientOnMsg(d){
   if (!d || typeof d !== 'object') return;
   if (d.t === 'lobby') { NET.lobby = d.list; NET.lobbyDan = d.dan; if (!RUN) clientLobby(d.list); return; }
@@ -4227,9 +4260,13 @@ function clientOnMsg(d){
     NET.lastOv = d.ov; NET.lastBattle = d.battle;
     if (NET.rewardOpen) return;
     if (d.ov) {
+      if (MEMO.drawing) { NET.deferOv = d.ov; return; }
+      const o = $('#ov'), y = o.classList.contains('open') ? o.scrollTop : null;
       NET.ovLocal = true;
       openOv(`<div class="netMirror">${netSanitize(d.ov)}</div><p class="netWait">ホストが選んでいます…</p>`);
       NET.ovLocal = false;
+      if (y != null && $('#memoSvg')) o.scrollTop = y;
+      if ($('#memoSvg')) bindMemo();
     } else if (d.battle) closeOv();
   }
 }
@@ -4237,7 +4274,7 @@ function clientOnMsg(d){
 function netSanitize(html){
   const t = document.createElement('template'); t.innerHTML = String(html);
   t.content.querySelectorAll('script,iframe,object,embed,link,style').forEach(n => n.remove());
-  t.content.querySelectorAll('*').forEach(n => { [...n.attributes].forEach(a => { if (/^on/i.test(a.name) || /^\s*javascript:/i.test(a.value)) n.removeAttribute(a.name); }); if (n.tagName === 'BUTTON' || n.tagName === 'INPUT') n.setAttribute('disabled', ''); n.removeAttribute('id'); });
+  t.content.querySelectorAll('*').forEach(n => { [...n.attributes].forEach(a => { if (/^on/i.test(a.name) || /^\s*javascript:/i.test(a.value)) n.removeAttribute(a.name); }); if (n.tagName === 'BUTTON' || n.tagName === 'INPUT') n.setAttribute('disabled', ''); if (!['memoSvg','mapBox','mPen','mUndo','mErase'].includes(n.id)) n.removeAttribute('id'); });
   const div = document.createElement('div'); div.appendChild(t.content.cloneNode(true)); return div.innerHTML;
 }
 function clientReward(opts){
