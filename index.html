@@ -881,8 +881,8 @@ const CARDS = {
   musou:   {name:'無双三段',   cost:2, type:'atk',   cls:'upper', job:'kenshi', from:'double', desc:'8ダメージ×3', hint:'強敵・ボス戦で二段斬りを使う'},
   meikyo:  {name:'明鏡止水',   cost:1, type:'skill', cls:'key', line:'kensei',  from:'seigan',  desc:'構えを2倍にする', hint:'構え4以上で正眼の構えを使う'},
   ittou:   {name:'一刀両断',   cost:2, type:'atk',   cls:'key', line:'kensei',  from:'iai',     desc:'8+構え×6ダメージ 構えを全て消費', hint:'構え3以上で居合を使う'},
-  shura:   {name:'修羅の道',   cost:1, type:'skill', cls:'key', line:'berserk', from:'chikai',  desc:'この戦闘中HPを失うたび昂り+1', hint:'HP50%以下で血の誓いを使う', exhaust:true},
-  kessen:  {name:'血戦',       cost:2, type:'atk',   cls:'key', line:'berserk', from:'vamp',    desc:'12ダメージ 昂りの効果3倍', hint:'HP30%以下で吸血斬りを使う'},
+  shura:   {name:'修羅の道',   cost:1, type:'skill', cls:'key', line:'berserk', from:'chikai',  desc:'この戦闘中、一度にHPを3以上失うたび昂り+1', hint:'HP50%以下で血の誓いを使う', exhaust:true},
+  kessen:  {name:'血戦',       cost:2, type:'atk',   cls:'key', line:'berserk', from:'vamp',    desc:'12ダメージ 昂りの効果2倍', hint:'HP30%以下で吸血斬りを使う'},
   kongo:   {name:'金剛不壊',   cost:2, type:'def',   cls:'key', line:'wall',    from:'teppeki', desc:'ブロック+10 この戦闘中ブロックが消えない', hint:'ブロック20以上で鉄壁を使う', exhaust:true},
   mayoi:   {name:'迷い',       cost:0, type:'curse', cls:'curse', unplayable:true, desc:'使えない呪い 手札を1枚ふさぐ'},
   kogoe:   {name:'凍え',       cost:1, type:'status',cls:'status', exhaust:true, desc:'効果なし 使うとこの戦闘では消える'},
@@ -1054,7 +1054,7 @@ const UPG = {
   vamp:'10ダメージ 与ダメの50%回復', araburu:'昂り+2 2枚引く', parry:'ブロック+7 このターン反撃+6', teppeki:'ブロック+18',
   ukenagashi:'ブロック+7 反撃+3（戦闘中ずっと）', mikiri:'ブロック+5 敵が溜め中なら次ターン手札+2',
   double:'8ダメージ×2', cleave:'敵のブロックを破棄し16ダメージ', musou:'10ダメージ×3', meikyo:{cost:0},
-  ittou:'8+構え×8ダメージ 構えを全て消費', shura:{cost:0}, kessen:'16ダメージ 昂りの効果3倍',
+  ittou:'8+構え×8ダメージ 構えを全て消費', shura:{cost:0}, kessen:'16ダメージ 昂りの効果2倍',
   kongo:'ブロック+16 この戦闘中ブロックが消えない', kagami:{cost:0},
   kunai:'9ダメージ', dokunuri:'6ダメージ 毒4', fukiya:'狙った敵に毒3', dokugiri:'敵全体に毒4', kakuremino:'ブロック+8 狙った敵に毒2',
   shuriken:'5ダメージ', hayawaza:'2枚引く このターン3枚以上使っていれば3枚', renzan:'4ダメージ×2 このターン4枚目以降なら×3', kirikaeshi:'ブロック+6 1枚引く',
@@ -1209,7 +1209,7 @@ const ACTS = [
 const STYLES = {
   novice: {name:'見習い剣士', passive:'パッシブなし'},
   kensei: {name:'剣聖',       passive:'戦闘開始時に構え+2。剣聖の要（明鏡止水・一刀両断）の閃き率×1.5', icon:'⚔️'},
-  berserk:{name:'狂戦士',     passive:'戦闘開始時に昂り+1。HP50%以下で閃き率×1.5。狂戦士の要（修羅の道・血戦）の閃き率×1.5', icon:'🔥'},
+  berserk:{name:'狂戦士',     passive:'戦闘開始時に昂り+1（昂りは最大10）。HP50%以下で閃き率×1.5。狂戦士の要（修羅の道・血戦）の閃き率×1.5', icon:'🔥'},
   wall:   {name:'剛壁・不動', passive:'ブロックを得るたび敵に2反撃。剛壁の要（金剛不壊・鏡返し）の閃き率×1.5', icon:'🛡️'},
   kage:   {name:'影の忍',     passive:'戦闘開始時、敵全体に毒2。影の要（猛毒・毒発）の閃き率×1.5', icon:'☠️'},
   haya:   {name:'疾風の忍',   passive:'毎ターン手札+1。疾の要（乱れ撃ち・神風）の閃き率×1.5', icon:'💨'},
@@ -1312,7 +1312,7 @@ const myPots = () => NET.role === 'client' ? ((RUN && RUN.allies && RUN.allies[(
 /* 仲間k（1〜）の持ち物で一時的に RUN を置き換えて fn を実行する（出来事・休息を仲間ごとに処理するため） */
 function withMember(k, fn){
   if (!k || !RUN.allies || !RUN.allies[k - 1]) return fn();
-  const a = RUN.allies[k - 1], keys = ['hp', 'max', 'deck', 'relics', 'job', 'potions'], keep = {}, mods = RUN.mods;
+  const a = RUN.allies[k - 1], keys = ['hp', 'max', 'deck', 'relics', 'job', 'potions', 'gold', 'removals', 'shop'], keep = {}, mods = RUN.mods;
   keys.forEach(x => { keep[x] = RUN[x]; RUN[x] = a[x] != null ? a[x] : (x === 'relics' || x === 'potions' ? [] : RUN[x]); });
   RUN.mods = {};
   try { return fn(); } finally { keys.forEach(x => { a[x] = RUN[x]; RUN[x] = keep[x]; }); RUN.mods = mods; }
@@ -1384,7 +1384,7 @@ function usePotion(i){
 }
 const initDeck = j => Array(5).fill(JOBS[j].basic).concat(['guard','guard','guard','guard','kiai']);
 /* 段位：職業ごとに10段階。1段目は今の難易度、クリアで次の段が開く */
-const GAME_VER = '12/05-5';
+const GAME_VER = '12/05-6';
 const DAN = ['入門','初伝','中伝','奥伝','目録','免許','皆伝','師範','宗家','天下無双'];
 const DAN_RULE = ['敵のHP-20%・攻撃-1（練習）','敵のHP-10%','いつもの難易度','強敵のHP+10%・敵が「大技」を溜め、「背水」になる','雑兵のHP+10%・「仲間を呼ぶ」「鼓舞」する敵','幕の主のHP+10%・攻撃に「弱体化」が付く','開始時の最大HP-5・「双子」の敵（同じターンに倒さないと蘇る）','休息の回復30%→25%・雑兵の攻撃+1','強敵・幕の主の攻撃+1・開始時に呪い「迷い」','開始時の小判0・幕の主のHP+20%・仕掛けが増える'];
 let danMax = load('bs2_dan', {});
@@ -1830,13 +1830,40 @@ function genShop(){
   const pots = Array.from({length:3}, () => ({kind:'pot', id: Object.keys(POTIONS)[rnd(Object.keys(POTIONS).length)], price: 45 + rnd(26)}));
   return {items: cards.concat(relics, pots, [{kind:'remove', price: removePrice()}])};
 }
+const SELL_PRICE = 30;
+function shopPayload(a){ return {t:'shop', items: a.shop.items, gold: a.gold || 0, pots: a.potions || [], deck: a.deck.slice(), max: POT_MAX}; }
+function sendRemoteShops(){
+  if (NET.role !== 'host' || !NET.started || !RUN.allies) return;
+  RUN.allies.forEach((a, i) => { if (!a.remote) return; const k = i + 1;
+    if (a.gold == null) a.gold = RUN.gold || 0;
+    withMember(k, () => { RUN.shop = genShop(); });
+    netSendTo(a.remote, shopPayload(a)); });
+}
+function hostShopMsg(k, peer, d){
+  const a = RUN && RUN.allies && RUN.allies[k - 1]; if (!a || !a.shop) return;
+  let note = '';
+  if (d.t === 'shopBuy') {
+    const it = a.shop.items[+d.i]; if (!it || it.sold || it.price > (a.gold || 0)) return netSendTo(peer, shopPayload(a));
+    if (it.kind === 'pot' && (a.potions || []).length >= POT_MAX) return netSendTo(peer, shopPayload(a));
+    withMember(k, () => {
+      if (it.kind === 'remove') { if (!RUN.deck[+d.idx] || RUN.deck.length <= 1) return; note = `「${CARDS[RUN.deck[+d.idx]].name}」を削った`; RUN.deck.splice(+d.idx, 1); RUN.removals = (RUN.removals || 0) + 1; }
+      else if (it.kind === 'card') { RUN.deck.push(it.id); note = `「${CARDS[it.id].name}」を買った`; }
+      else if (it.kind === 'relic') { gainRelic(it.id); note = `護符「${RELICS[it.id].name}」を買った`; }
+      else if (it.kind === 'pot') { RUN.potions.push(it.id); note = `丸薬「${POTIONS[it.id].name}」を買った`; }
+      if (note) { RUN.gold -= it.price; it.sold = true; }
+    });
+  } else if (d.t === 'shopSell') {
+    const j = +d.j; if (!(a.potions || [])[j]) return; note = `丸薬「${POTIONS[a.potions[j]].name}」を売った`; a.potions.splice(j, 1); a.gold = (a.gold || 0) + SELL_PRICE;
+  } else if (d.t === 'shopLeave') { a.shop = null; saveRun(); netSync(); return; }
+  saveRun(); netSync();
+  const pl = shopPayload(a); pl.note = note; netSendTo(peer, pl);
+}
 function showShop(){
-  if (!RUN.shop) RUN.shop = genShop();
+  if (!RUN.shop) { RUN.shop = genShop(); sendRemoteShops(); }
   RUN.gold = RUN.gold || 0;
   saveRun();
   const its = RUN.shop.items;
   let sel = -1, sellSel = -1;
-  const SELL_PRICE = 30;
   const label = it => it.kind === 'card' ? CARDS[it.id].name : it.kind === 'relic' ? RELICS[it.id].name : it.kind === 'pot' ? POTIONS[it.id].name : 'カードを1枚削る';
   const blocked = it => it.sold ? '売り切れ' : it.price > RUN.gold ? '小判が足りない' : it.kind === 'pot' && RUN.potions.length >= POT_MAX ? '丸薬がいっぱい（下の「売る」で空ける）' : it.kind === 'remove' && !RUN.deck.length ? '削れるカードがない' : '';
   const render = () => { OV_BG = 'shop';
@@ -2623,7 +2650,7 @@ function rawEnemy(d, e){
   floatAt(box, h > 0 ? `-${h}` : '防がれた', h > 0 ? '#ff8a72' : '#8fb7e6');
   if (h > 0 && box) { shake(box.querySelector('.eSeal')); setPose(box.querySelector('.eSeal'), e.hp <= 0 ? 'down' : 'hit'); }
   if (wasAlive && e.hp <= 0 && over >= 8 && !D(e).rare) {
-    const g = Math.min(40, Math.round(over * 1.5)); RUN.gold = (RUN.gold || 0) + g; S.ikkenGold = (S.ikkenGold || 0) + g;
+    const g = Math.min(40, Math.round(over * 1.5)); { const al = S.cur && RUN.allies && RUN.allies[S.cur - 1]; if (al && al.remote) al.gold = (al.gold || 0) + g; else { RUN.gold = (RUN.gold || 0) + g; S.ikkenGold = (S.ikkenGold || 0) + g; } }
     setTimeout(() => { floatAt(box, `一閃！ 🪙+${g}`, '#F7B500'); quake(); se('coin', .5); }, 160);
     addLog(`一閃！ ${over}の余剰ダメージで小判+${g}`, 'flashTxt');
   }
@@ -2649,7 +2676,7 @@ function loseHp(n, canDie){
   S.P.hp = Math.max(canDie ? 0 : 1, S.P.hp - n);
   if (S.P.hp <= 0 && S.P.guts) { S.P.hp = 1; S.P.guts = false; addLog('神の加護：倒れる攻撃をHP1で耐えた！', 'flashTxt'); }
   const lost = before - S.P.hp;
-  if (lost > 0) { floatAt(areaEl(), `-${lost}`, '#ff8a72'); shake(sealEl()); setPose(sealEl(), S.P.hp <= 0 ? 'down' : 'hit'); if (S.P.shura) S.P.taka++; }
+  if (lost > 0) { floatAt(areaEl(), `-${lost}`, '#ff8a72'); shake(sealEl()); setPose(sealEl(), S.P.hp <= 0 ? 'down' : 'hit'); if (S.P.shura && lost >= 3) S.P.taka++; }
   return lost;
 }
 function poison(n, e){ e = e || tgt(); if (!e || e.hp <= 0) return; e.poison = (e.poison || 0) + n; floatAt(eBoxOf(e), `毒+${n}`, '#7a4fa0'); }
@@ -2685,7 +2712,7 @@ const FX = {
   meikyo:  () => { S.P.kamae *= 2; },
   ittou:   u => { attack(8 + S.P.kamae * (u ? 8 : 6), 1, {noKamae:true}); S.P.kamae = 0; },
   shura:   () => { S.P.shura = true; },
-  kessen:  u => attack(u ? 16 : 12, 1, {takaMult:3}),
+  kessen:  u => attack(u ? 16 : 12, 1, {takaMult:2}),
   kongo:   u => { gainBlock(u ? 16 : 10); S.P.barricade = true; },
   kagami:  () => attack(S.P.block),
   kogoe:   () => {}, ito: () => {},
@@ -3078,8 +3105,11 @@ function fitEnemies(){
   area.style.setProperty('--es', h > 0 ? Math.max(.55, Math.min(1, (slot - 2) / h)).toFixed(3) : 1);
 }
 window.addEventListener('resize', () => { try { fitEnemies(); } catch(e){} });
+const TAKA_MAX = 10;   // 昂りの上限（狂戦士が強すぎたため）
 function render(){
   if (!S) return;
+  if (S.P && S.P.taka > TAKA_MAX) S.P.taka = TAKA_MAX;
+  (S.party || []).forEach(m => { if (m && m.P && m.P.taka > TAKA_MAX) m.P.taka = TAKA_MAX; });
   requestAnimationFrame(() => { try { fitEnemies(); } catch(e){} });
   setFloorPill(`${floorLabel().replace(/^\d+幕/, '')}・${S.turnNo}ターン目`);
   const ME = memberData(S.me || 0);
@@ -3482,6 +3512,7 @@ function showReward(){
   if (hasRelic('kinchaku')) gold = Math.round(gold * 1.5);
   if (hasRelic('shuten')) gold = Math.round(gold / 2);
   RUN.gold = (RUN.gold || 0) + gold;
+  (RUN.allies || []).forEach(a => { if (a.remote) a.gold = (a.gold || 0) + gold; });   // 参加者もそれぞれ同じだけ小判を得る
   const headBase = `<h2>勝 利</h2><p style="text-align:center">${S.title}を${S.turnNo}ターンで撃破。残りHP ${RUN.hp}/${RUN.max}<br>小判 🪙+${gold}（所持 ${RUN.gold}）</p>${relicHTML}${allyGot.length ? `<p class="allyGot">仲間：${allyGot.join('／')}</p>` : ''}`;
   if (false) {
     const r0 = () => { openOv(headBase + potHTML() + bagHTML() + '<p style="text-align:center">般若の面の呪いで、カードの報酬はない。</p><button class="btn" id="rNext">先へ進む</button>'); bindPot(r0); $('#rNext').onclick = nextFloor; };
@@ -3748,8 +3779,8 @@ const LONG = {
   musou:'敵に8ダメージを3回。構えや昂りは1回ごとに乗る。',
   meikyo:'今の構えを2倍にする。構え5なら10になる。',
   ittou:'8＋構え×6のダメージを1回与え、構えを全て使う。通常の「構え1につき+2」は乗らない。昂りは乗る。',
-  shura:'この戦闘中、HPを失うたびに昂り+1（敵の攻撃でも自傷でも）。使うとこの戦闘の間は捨て札に戻らない。',
-  kessen:'敵に12ダメージ。昂りのボーナスが3倍になる（昂り1につき+3）。',
+  shura:'この戦闘中、一度にHPを3以上失うたびに昂り+1（敵の攻撃でも自傷でも）。使うとこの戦闘の間は捨て札に戻らない。',
+  kessen:'敵に12ダメージ。昂りのボーナスが2倍になる（昂り1につき+2）。',
   kongo:'ブロック+10。この戦闘中、ターン開始時にブロックが0に戻らなくなる。使うとこの戦闘の間は捨て札に戻らない。',
   kagami:'今のブロックと同じ値のダメージを与える。ブロックは減らない。構えや昂りも乗る。',
   kagurasuzu:'敵に6ダメージ。巫女の基本攻撃。', kaguramai:'舞+1。ブロック+4（舞が乗る）。', ougi:'4ダメージを2回。舞は1回ごとに乗る。',
@@ -3785,7 +3816,7 @@ const LONG = {
 const GLOSSARY = [
   ['ブロック','敵の攻撃を先に受け止める盾。自分のターン開始時に0に戻る（金剛不壊があれば残る）。'],
   ['構え','次に使う攻撃カードのダメージが、構え1につき+2（1撃ごと）。攻撃すると0に戻る。'],
-  ['昂り','この戦闘中ずっと、攻撃のダメージが昂り1につき+1（1撃ごと）。'],
+  ['昂り','この戦闘中ずっと、攻撃のダメージが昂り1につき+1（1撃ごと）。昂りは最大10まで。'],
   ['反撃','敵の攻撃を1回受けるたび、その値だけ敵にダメージ。ブロックで防いでも発動する。'],
   ['マナ','カードを使うのに必要な力。毎ターン3に戻る。左上の数字がコスト。'],
   ['引く','山札からカードを手札に加える。山札が尽きたら捨て札を混ぜて山札にする。'],
@@ -4187,7 +4218,7 @@ function hostStart(){
   NEXT.allies = ps.map(([id, p]) => p.job);
   startRun([]);
   // 仲間の枠を参加者に割り当てる（同じ職業もOK）
-  RUN.allies = ps.map(([id, p], i) => ({job:p.job, hp:JOBS[p.job].hp, max:JOBS[p.job].hp, deck: initDeck(p.job), remote:id, name:p.name, token:p.token}));
+  RUN.allies = ps.map(([id, p], i) => ({job:p.job, hp:JOBS[p.job].hp, max:JOBS[p.job].hp, deck: initDeck(p.job), remote:id, name:p.name, token:p.token, gold: RUN.gold || 0, potions: []}));
   ps.forEach(([id, p], i) => { p.k = i + 1; netSendTo(id, {t:'start', k:i + 1}); });
   saveRun();
 }
@@ -4221,6 +4252,7 @@ function hostOnMsg(peer, d){
   }
   if (d.t === 'pot') return hostRemotePot(k, +d.i, d.tgt == null ? null : +d.tgt);
   if (d.t === 'potDrop') { const a = RUN && RUN.allies && RUN.allies[k - 1]; if (a && a.potions && a.potions[+d.i]) { a.potions.splice(+d.i, 1); saveRun(); netSync(); } return; }
+  if (d.t === 'shopBuy' || d.t === 'shopSell' || d.t === 'shopLeave') return hostShopMsg(k, peer, d);
   if (d.t === 'evPick') return hostEvPick(k, peer, d);
   if (d.t === 'evCard') return hostEvCard(k, peer, d);
   if (d.t === 'restPick') return hostRestPick(k, peer, d);
@@ -4291,7 +4323,7 @@ function netSync(){
     const ovOpen = $('#ov').classList.contains('open');
     let snap = null;
     if (S && S.party) { saveCur(); const c = JSON.parse(JSON.stringify(S)); c.log = c.log.slice(-30); snap = c; }
-    const R = RUN ? {act:RUN.act, pos:RUN.pos, hp:RUN.hp, max:RUN.max, job:RUN.job, dan:RUN.dan, relics:RUN.relics, gold:RUN.gold, allies:(RUN.allies || []).map(a => ({job:a.job, hp:a.hp, max:a.max, name:a.name, relics:a.relics || [], potions:a.potions || [], deck:a.deck})), potions:[], mods:{}} : null;
+    const R = RUN ? {act:RUN.act, pos:RUN.pos, hp:RUN.hp, max:RUN.max, job:RUN.job, dan:RUN.dan, relics:RUN.relics, gold:RUN.gold, allies:(RUN.allies || []).map(a => ({job:a.job, hp:a.hp, max:a.max, name:a.name, relics:a.relics || [], potions:a.potions || [], deck:a.deck, gold:a.gold || 0})), potions:[], mods:{}} : null;
     const ov = ovOpen ? $('#ov').innerHTML : null;
     const fx = NET.fx.splice(0, 30);
     netBroadcast({t:'state', S: snap, R, ov, fx, battle: !!(S && !S.over && !ovOpen)});
@@ -4361,6 +4393,7 @@ function clientOnMsg(d){
   if (d.t === 'ver') { toast(`ホストと版が違います（ホスト：${String(d.v).slice(0, 12)}／あなた：${GAME_VER}）。両方ともゲームを開き直してください`, 5000); return; }
   if (d.t === 'full') { toast('この部屋は旅の途中で、空いている席がありません'); return; }
   if (d.t === 'bye') { NET.role = null; toast('ホストが部屋を閉じました'); showTitle(); return; }
+  if (d.t === 'shop') return clientShop(d);
   if (d.t === 'event') return clientEvent(d);
   if (d.t === 'evCards') return clientEvCards(d);
   if (d.t === 'rest') return clientRest(d);
@@ -4408,6 +4441,45 @@ function netSanitize(html){
 /* 参加者だけの画面（出来事・休息）：ホストの画面の写しの上に出す */
 function clientLocal(html, bind){ NET.rewardOpen = true; NET.ovLocal = true; OV_BG = 'event'; openOv(html); NET.ovLocal = false; bind && bind(); }
 function clientBack(){ NET.rewardOpen = false; if (NET.lastOv) { NET.ovLocal = true; openOv(`<div class="netMirror">${netSanitize(NET.lastOv)}</div><p class="netWait">ホストが選んでいます…</p>`); NET.ovLocal = false; if ($('#memoSvg')) bindMemo(); } else closeOv(); }
+let CSHOP = {sel:-1, sellSel:-1};
+function clientShop(d){
+  if (d.note) toast(d.note);
+  const its = d.items || [], gold = +d.gold || 0, pots = d.pots || [];
+  const blocked = it => it.sold ? '売り切れ' : it.price > gold ? '小判が足りない' : it.kind === 'pot' && pots.length >= d.max ? '丸薬がいっぱい' : '';
+  const label = it => it.kind === 'card' ? CARDS[it.id].name : it.kind === 'relic' ? RELICS[it.id].name : it.kind === 'pot' ? POTIONS[it.id].name : 'カードを1枚削る';
+  const priceTag = it => `<div class="price ${it.sale ? 'sale' : ''}">${it.sold ? '売り切れ' : `🪙${it.price}${it.sale ? ' 半額' : ''}`}</div>`;
+  const idx = k => its.map((it, i) => ({it, i})).filter(o => o.it.kind === k);
+  const sel = CSHOP.sel, ss = CSHOP.sellSel;
+  const y = $('#ov').classList.contains('open') && NET.rewardOpen ? $('#ov').scrollTop : 0;
+  clientLocal(`<h2>商 人</h2><p style="text-align:center">「へい、らっしゃい！」（あなたの店）　所持 <b style="color:var(--kin)">🪙${gold}</b></p>
+    <h3>カード</h3><div class="cardGrid">${idx('card').filter(o => CARDS[o.it.id]).map(({it, i}) => `<div class="shopItem ${sel === i ? 'on' : ''} ${it.sold ? 'sold' : ''}" data-i="${i}">${cardHTML({id:it.id})}${priceTag(it)}</div>`).join('')}</div>
+    <h3>護符</h3>${idx('relic').filter(o => RELICS[o.it.id]).map(({it, i}) => `<button class="choice shopRow ${sel === i ? 'on' : ''} ${it.sold ? 'sold' : ''}" data-i="${i}">${ic(RELICS[it.id])} <b>${RELICS[it.id].name}</b>：${RELICS[it.id].desc}${priceTag(it)}</button>`).join('')}
+    <h3>丸薬（所持 ${pots.length}/${d.max}）</h3>${idx('pot').filter(o => POTIONS[o.it.id]).map(({it, i}) => `<button class="choice shopRow ${sel === i ? 'on' : ''} ${it.sold ? 'sold' : ''}" data-i="${i}">${ic(POTIONS[it.id])} <b>${POTIONS[it.id].name}</b>：${POTIONS[it.id].desc}${priceTag(it)}</button>`).join('')}
+    <h3>売る（🪙${SELL_PRICE}で引き取り）</h3>${pots.length ? pots.map((k, j) => POTIONS[k] ? `<button class="choice shopRow ${ss === j ? 'on' : ''}" data-s="${j}">${ic(POTIONS[k])} <b>${POTIONS[k].name}</b></button>` : '').join('') : '<p style="font-size:12px;color:var(--mute)">売れる丸薬がない</p>'}
+    <h3>削除</h3>${idx('remove').map(({it, i}) => `<button class="choice shopRow ${sel === i ? 'on' : ''} ${it.sold ? 'sold' : ''}" data-i="${i}">✂ <b>カードを1枚削る</b>${priceTag(it)}</button>`).join('')}
+    <div style="height:120px"></div>
+    <div class="shopBar">${ss >= 0 && pots[ss] ? `<span class="sbInfo">${POTIONS[pots[ss]].name}を売る（🪙+${SELL_PRICE}）</span><button class="btn" id="csSell">売る</button>`
+      : sel < 0 || !its[sel] ? '<span class="sbInfo">品物を選んでください</span>' : `<span class="sbInfo">${label(its[sel])}（🪙${its[sel].price}）</span><button class="btn" id="csBuy" ${blocked(its[sel]) ? 'disabled' : ''}>${blocked(its[sel]) || '買う'}</button>`}
+      <button class="btn sub" id="csLeave">店を出る</button></div>`, () => {
+    $('#ov').scrollTop = y;
+    document.querySelectorAll('#ov [data-i]').forEach(el => el.onclick = () => { CSHOP.sel = +el.dataset.i; CSHOP.sellSel = -1; clientShop(Object.assign({}, d, {note:''})); });
+    document.querySelectorAll('#ov [data-s]').forEach(el => el.onclick = () => { CSHOP.sellSel = +el.dataset.s; CSHOP.sel = -1; clientShop(Object.assign({}, d, {note:''})); });
+    const sb = $('#csSell'); if (sb) sb.onclick = () => { NET.hostConn.send({t:'shopSell', j: CSHOP.sellSel}); CSHOP.sellSel = -1; };
+    const bb = $('#csBuy'); if (bb) bb.onclick = () => {
+      const it = its[CSHOP.sel];
+      if (it.kind === 'remove') {
+        let rs = null; const deck = d.deck || [];
+        const draw = () => clientLocal(`<h2>削るカード（🪙${it.price}）</h2><div class="cardGrid">${deck.map((id, i) => CARDS[id] ? cardHTML({id}, {pick: rs === i}).replace('class="card', `data-x="${i}" class="card`) : '').join('')}</div>
+          <button class="btn" id="crOk" ${rs == null ? 'disabled' : ''}>削る</button><button class="btn sub" id="crBack">戻る</button>`, () => {
+            document.querySelectorAll('#ov .card[data-x]').forEach(el => el.onclick = () => { rs = +el.dataset.x; draw(); });
+            $('#crOk').onclick = () => { NET.hostConn.send({t:'shopBuy', i: CSHOP.sel, idx: rs}); CSHOP.sel = -1; };
+            $('#crBack').onclick = () => clientShop(Object.assign({}, d, {note:''})); });
+        return draw();
+      }
+      NET.hostConn.send({t:'shopBuy', i: CSHOP.sel}); CSHOP.sel = -1; };
+    $('#csLeave').onclick = () => { NET.hostConn.send({t:'shopLeave'}); CSHOP = {sel:-1, sellSel:-1}; clientBack(); };
+  });
+}
 function clientEvent(d){
   clientLocal(`<h2>${netEsc(d.title)}</h2><p style="font-size:14px;line-height:1.9">${d.text}</p><p style="font-size:12px;color:var(--mute)">あなたのHP ${netEsc(d.hp)}　（あなたの分を選べます）</p>
     ${(d.choices || []).map(c => `<button class="choice evC" data-i="${+c.i}">${netEsc(c.label)}</button>`).join('')}`,
