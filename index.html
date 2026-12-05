@@ -765,6 +765,9 @@ html,body{background:#F7F1E3}
 #coach .cSkip{background:none;border:none;color:#8a7a5a;font-size:13px;text-decoration:underline;padding:6px 2px}
 #coach .cNext{background:linear-gradient(180deg,#EE7558,#B53A26);color:#FFF8EC;border:none;border-radius:10px;padding:9px 22px;font-weight:700;font-size:15px;box-shadow:inset 0 0 0 1.5px #F3CD72,0 3px 0 #7E2414}
 .danRule.dan6{color:#8a3a14;background:rgba(247,181,0,.12);border-radius:8px;padding:6px 8px}
+#detail .box.unit .long{font-size:13.5px}
+#detail .box.unit .sec .ricon{width:1.4em;height:1.4em}
+.eBox,.pm{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 </style>
 </head>
 <body>
@@ -3008,7 +3011,7 @@ function render(){
   const selC = S.pickMode != null ? null : ME.hand.find(c => c.uid === S.sel);
   if (S.pickMode != null) {} else if (selC) { const d = CARDS[selC.id]; $('#infoBar').innerHTML = `<span><b style="color:var(--kin)">${d.name}</b>（${d.unplayable ? '使えない' : d.cost}）${d.desc}　<span style="color:var(--mute)">${d.unplayable ? '' : 'もう一度タップで使用'}</span></span>`; }
   else if (iReady && humansWaiting()) $('#infoBar').innerHTML = `<span style="color:var(--mute)">仲間の準備を待っています（${humansReadyText()}）</span>`;
-  else $('#infoBar').innerHTML = `<span style="color:var(--mute)">${alive().length > 1 ? '敵をタップで狙いを変える　' : ''}タップで選択→再タップで使用　長押しで詳しく</span>`;
+  else $('#infoBar').innerHTML = `<span style="color:var(--mute)">${alive().length > 1 ? '敵をタップで狙いを変える　' : ''}タップで選択→再タップで使用　長押しで詳しく（敵・味方も）</span>`;
   const last = S.log[S.log.length - 1];
   $('#logLine').innerHTML = last ? `<span class="${last.cls}">${last.text}</span>` : '—';
 }
@@ -3646,20 +3649,77 @@ function showDetail(id){
   $('#detail').classList.add('open');
 }
 $('#detail').onclick = e => { if (e.target.closest('button')) return; $('#detail').classList.remove('open'); };
+
+/* キャラクターの長押し：持っている効果の詳しい説明 */
+const GL = Object.fromEntries(GLOSSARY);
+function unitDetailHTML(kind, i){
+  const row = (name, val, desc) => `<div class="sec"><b>${name}${val !== '' ? '　' + val : ''}</b><br>${desc}</div>`;
+  if (kind === 'e') {
+    const e = S.Es[i]; if (!e) return '';
+    const d = D(e), rk = {zako:'雑兵', strong:'強敵', boss:'幕の主'}[d.rank] || '';
+    let h = `<h4>${eName(e)}</h4><div class="meta">${rk}　HP ${Math.max(0, e.hp)}/${e.max}</div>`;
+    if (e.hp > 0) h += `<div class="long">${intentHTML(e)}</div>`;
+    let x = '';
+    if (e.block) x += row('盾', e.block, '受けるダメージを先にこの値だけ受け止める。');
+    if (e.weak) x += row('次の攻撃', '-' + e.weak, 'この敵の次の攻撃のダメージがこの値だけ減る。');
+    if (e.poison) x += row('毒', e.poison, GL['毒']);
+    if (e.curse) x += row('呪', e.curse, GL['呪']);
+    if (e.atkUp) x += row('攻撃', '+' + e.atkUp, '仲間に鼓舞されて、攻撃のダメージがこの値だけ増えている。');
+    if (d.passiveText) x += row('特性', '', d.passiveText);
+    if (d.pattern2) x += row(e.phase === 2 ? '第2形態' : '形態変化', '', e.phase === 2 ? '本気を出して、行動が変わっている。' : 'HPが50%を切ると第2形態になり、行動が変わる。');
+    if (e.tr && e.tr.haisui) x += row(e.enraged ? '🔥 背水（激昂中）' : '🩸 背水', '', 'HPが30%以下になると激昂し、攻撃のダメージが1.5倍になる。');
+    if (e.tr && e.tr.futago) x += row('👥 双子', '', '片方だけ倒しても、生き残った方がもう片方を蘇らせる。同じターンに両方倒そう。');
+    if (e.tr && e.tr.kobu) x += row('📣 鼓舞役', '', 'ときどき仲間の攻撃を+2し、盾を与える。先に倒すと楽になる。');
+    if (e.tr && e.tr.yobi) x += row('📯 呼び手', '', 'ときどき仲間を呼ぶ（1戦闘で2回まで）。');
+    if ((e.pat || []).some(q => q.label === '大技')) x += row('大技', '', '力を溜めたあと、強烈な一撃を放つ。溜めている間は閃きやすい。');
+    if ((e.pat || []).some(q => q.debuff)) x += row('弱体化', '', '攻撃に、手札やマナを減らす効果が付くことがある。');
+    if (e.summoned) x += row('➕ 増援', '', '仲間に呼ばれてやってきた敵。');
+    if (d.rare) x += row('✨ レア', '', d.rareText || 'めったに出会えない敵。');
+    return h + (x || '<div class="sec">特別な効果はない。</div>');
+  }
+  const M = i === S.cur ? S : S.party[i], P = M.P, mem = S.party[i], st = M.style && M.style !== 'novice' ? STYLES[M.style] : null;
+  let h = `<h4>${mem.name}${i === S.me ? '（あなた）' : ''}</h4><div class="meta">${JOBS[mem.job].name}　HP ${Math.max(0, P.hp)}/${P.max}</div>`;
+  h += `<div class="long">流派：${st ? st.name + '　' + st.passive : (JOBS[mem.job].novice || '見習い') + '（デッキの4分の1以上を同じ系統で固めると流派になる）'}</div>`;
+  let x = '';
+  x += row('盾（ブロック）', P.block, GL['ブロック']);
+  if (P.kamae) x += row('構え', P.kamae, GL['構え']);
+  if (P.taka) x += row('昂り', P.taka, GL['昂り']);
+  if (P.cPerm + P.cTurn) x += row('反撃', P.cPerm + P.cTurn, GL['反撃'] + (P.cTurn ? `（このターンだけ ${P.cTurn}）` : ''));
+  if (P.bunshin) x += row('分身', P.bunshin, GL['分身']);
+  if (P.shiki) x += row('式神', P.shiki, GL['式神']);
+  if (P.kekkai) x += row('結界', P.kekkai, GL['結界']);
+  if (P.mai) x += row('舞', P.mai, GL['舞']);
+  if (P.kago) x += row('加護', P.kago, GL['加護']);
+  if (P.shinki) x += row('神気', P.shinki, GL['神気']);
+  if (P.barricade) x += row('金剛不壊', '', 'ターンが変わってもブロックが消えない。');
+  if (P.guts) x += row('不屈', '', '一度だけ、倒れるダメージを受けてもHP1で踏みとどまる。');
+  const rs = (typeof relicsOf === 'function' ? relicsOf(i) : []) || [];
+  if (rs.length) x += `<div class="sec"><b>護符</b><br>${rs.map(k => RELICS[k] ? `${ic(RELICS[k])} ${RELICS[k].name}：${RELICS[k].desc}` : '').join('<br>')}</div>`;
+  return h + x;
+}
+function showUnitDetail(kind, i){
+  if (!S) return; const html = unitDetailHTML(kind, i); if (!html) return;
+  $('#detail').innerHTML = `<div class="box unit">${html}<div class="close">タップで閉じる</div></div>`;
+  $('#detail').classList.add('open');
+}
 /* 長押しの検出：どの画面のカードでも 0.45秒押し続けると詳細を出す */
 let lpTimer = null, lpFired = false, lpX = 0, lpY = 0;
 document.addEventListener('pointerdown', e => {
   const c = e.target.closest('.card[data-cid]');
   lpFired = false; clearTimeout(lpTimer);
-  if (!c || e.target.closest('#detail')) return;
+  if (e.target.closest('#detail')) return;
   lpX = e.clientX; lpY = e.clientY;
-  lpTimer = setTimeout(() => { lpFired = true; showDetail(c.dataset.cid); }, 450);
+  if (c) { lpTimer = setTimeout(() => { lpFired = true; showDetail(c.dataset.cid); }, 450); return; }
+  // 戦闘中のキャラクター（敵・味方）
+  const eb = S && !$('#ov.open') && e.target.closest('#enemyArea .eBox'), pm = S && !$('#ov.open') && e.target.closest('#party .pm');
+  if (eb) lpTimer = setTimeout(() => { lpFired = true; showUnitDetail('e', +eb.dataset.i); }, 450);
+  else if (pm) lpTimer = setTimeout(() => { lpFired = true; showUnitDetail('p', pm.id === 'playerArea' ? 0 : +pm.id.replace('pm', '')); }, 450);
 }, true);
 document.addEventListener('pointermove', e => { if (Math.abs(e.clientX - lpX) + Math.abs(e.clientY - lpY) > 12) clearTimeout(lpTimer); }, true);
 document.addEventListener('pointerup', () => clearTimeout(lpTimer), true);
 document.addEventListener('pointercancel', () => clearTimeout(lpTimer), true);
-document.addEventListener('click', e => { if (lpFired && e.target.closest('.card')) { e.stopPropagation(); e.preventDefault(); lpFired = false; } }, true);
-document.addEventListener('contextmenu', e => { if (e.target.closest('.card')) e.preventDefault(); });
+document.addEventListener('click', e => { if (lpFired && e.target.closest('.card, .eBox, .pm')) { e.stopPropagation(); e.preventDefault(); lpFired = false; } }, true);
+document.addEventListener('contextmenu', e => { if (e.target.closest('.card, .eBox, .pm')) e.preventDefault(); });
 
 /* =========================================================
    入力
