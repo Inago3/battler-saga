@@ -1042,7 +1042,7 @@ const JOBS = {
 };
 const BASIC_ATK = Object.values(JOBS).map(j => j.basic);
 const curJob = () => (RUN && RUN.job) || 'kenshi';
-const pool = () => Object.keys(CARDS).filter(k => ['gen','sup'].includes(CARDS[k].cls) && isUnlocked(k) && (!jobOf(k) || jobOf(k) === curJob()) && (!CARDS[k].coop || (RUN && RUN.allies && RUN.allies.length)));
+const pool = () => Object.keys(CARDS).filter(k => ['gen','sup'].includes(CARDS[k].cls) && isUnlocked(k) && (!CARDS[k].up || (RUN && RUN.act >= 2)) && (!jobOf(k) || jobOf(k) === curJob()) && (!CARDS[k].coop || (RUN && RUN.allies && RUN.allies.length)));
 const jobFlashes = j => FLASH_IDS.filter(id => jobOf(id) === j);
 const FLASH_IDS = Object.keys(CARDS).filter(k => ['flash','upper','key'].includes(CARDS[k].cls));
 /* ---- 強化版（＋）：休息の鍛錬で1枚ずつ強化できる ---- */
@@ -1384,7 +1384,7 @@ function usePotion(i){
 }
 const initDeck = j => Array(5).fill(JOBS[j].basic).concat(['guard','guard','guard','guard','kiai']);
 /* 段位：職業ごとに10段階。1段目は今の難易度、クリアで次の段が開く */
-const GAME_VER = '12/05-4';
+const GAME_VER = '12/05-5';
 const DAN = ['入門','初伝','中伝','奥伝','目録','免許','皆伝','師範','宗家','天下無双'];
 const DAN_RULE = ['敵のHP-20%・攻撃-1（練習）','敵のHP-10%','いつもの難易度','強敵のHP+10%・敵が「大技」を溜め、「背水」になる','雑兵のHP+10%・「仲間を呼ぶ」「鼓舞」する敵','幕の主のHP+10%・攻撃に「弱体化」が付く','開始時の最大HP-5・「双子」の敵（同じターンに倒さないと蘇る）','休息の回復30%→25%・雑兵の攻撃+1','強敵・幕の主の攻撃+1・開始時に呪い「迷い」','開始時の小判0・幕の主のHP+20%・仕掛けが増える'];
 let danMax = load('bs2_dan', {});
@@ -1896,35 +1896,58 @@ function showBossRelic(){
 
 /* ---- 出来事 ---- */
 const loseRunHp = n => { RUN.hp = Math.max(1, RUN.hp - n); };
+const healRun = n => { RUN.hp = Math.min(RUN.max, RUN.hp + n); };
+const gainMax = n => { RUN.max += n; RUN.hp += n; };
+const gainGold = n => { RUN.gold = (RUN.gold || 0) + n; };
 const EVENTS = [
   {id:'uchikowashi', title:'打ちこわし', rare:true, text:'米を買い占める悪徳米問屋の蔵の前に、村人たちが鍬を手に集まっている。<br>「お侍さま、一緒に打ちこわしてくだせえ！ 壊した分だけ礼ははずみやす！」',
    choices:[{label:'蔵の米俵の山を打ちこわす（15秒で壊した分だけ小判）', run: () => ({uchikowashi:true})},
-            {label:'関わらずに先へ進む', run: () => ({})}]},
+            {label:'関わらずに先へ進む（最大HP+5）', run: () => { gainMax(5); return {msg:'騒ぎを避け、腰を落ち着けて英気を養った。最大HP+5'}; }}]},
   {id:'butsuzo', title:'荒れ寺の仏像', text:'苔むした仏像が静かに佇んでいる。手を合わせれば、何かを授かりそうだが…',
    choices:[{label:'祈る（HP-8・護符を授かる）', run: () => { loseRunHp(8); const k = giveRelic(false); return k ? {relic:k} : {msg:'何も起きなかった…'}; }},
-            {label:'立ち去る', run: () => ({})}]},
+            {label:'静かに立ち去る（HP+8回復）', run: () => { healRun(8); return {msg:'寺の静けさに心が休まった。HP+8'}; }}]},
   {id:'tsujigiri', title:'辻斬り', text:'夜道に、刀を抜いた男が立ちはだかる。「その首、置いていけ」',
    choices:[{label:'受けて立つ（強敵戦・閃き×2.5）', run: () => ({battle:'strong'})},
-            {label:'逃げる（HP-5）', run: () => { loseRunHp(5); return {msg:'からくも逃げ延びた。'}; }}]},
+            {label:'逃げる（HP-5・逃げ道で小判+25を拾う）', run: () => { loseRunHp(5); gainGold(25); return {msg:'からくも逃げ延びた。逃げ道で小判を拾った。小判+25'}; }}]},
   {id:'souryo', title:'旅の僧', text:'すれ違った老僧が足を止めた。「迷いがあるな。捨てるか、思い出すか」',
    choices:[{label:'教えを乞う（カードを1枚削る）', run: () => ({remove:true})},
             {label:'座禅を組む（最大HP-6・この幕の閃き率×2）', run: () => { RUN.max -= 6; RUN.hp = Math.min(RUN.hp, RUN.max); RUN.omiFlash = {act: RUN.act, mult: 2}; return {msg:'心が澄みわたった。この幕は閃きやすい。'}; }},
-            {label:'礼を言って去る', run: () => ({})}]},
+            {label:'礼を言って去る（小判+15）', run: () => { gainGold(15); return {msg:'「道中の足しに」と、僧が小判を握らせてくれた。小判+15'}; }}]},
   {id:'touji', title:'湯治場', text:'山あいに湯けむりが立ちのぼる。長湯をすれば体は癒えるが、気は緩みそうだ。',
    choices:[{label:'ゆっくり浸かる（HP全回復・次の戦闘は手札-1）', run: () => { RUN.hp = RUN.max; RUN.mods.handMinus = 1; return {msg:'体の芯まで温まった。'}; }},
-            {label:'先を急ぐ', run: () => ({})}]},
+            {label:'足湯だけして先を急ぐ（HP+10回復）', run: () => { healRun(10); return {msg:'足だけ浸かって疲れを抜いた。HP+10'}; }}]},
   {id:'kaji', title:'刀鍛冶', text:'「その刀、打ち直してやろうか」と鍛冶屋が槌を掲げる。',
    choices:[{label:'打ち直してもらう（基本攻撃1枚→小手打ち）', cond: () => RUN.deck.includes(JOBS[curJob()].basic), run: () => { const b = JOBS[curJob()].basic; RUN.deck[RUN.deck.indexOf(b)] = 'kote'; return {msg:`${CARDS[b].name}が小手打ちに変わった。`}; }},
-            {label:'断る', run: () => ({})}]},
+            {label:'断る（小判+20）', run: () => { gainGold(20); return {msg:'「物好きだねえ」鍛冶屋が駄賃をくれた。小判+20'}; }}]},
   {id:'tobaku', title:'賭場', text:'薄暗い小屋の奥で、丼にサイコロが転がる音。「兄さん、チンチロ一勝負どうだい」',
    choices:[{label:'丼の前に座る（チンチロで勝負）', run: () => ({chinchiro:true})},
-            {label:'断る', run: () => ({})}]},
+            {label:'断る（HP+6回復）', run: () => { healRun(6); return {msg:'賭けずに一服して、体を休めた。HP+6'}; }}]},
   {id:'kitsune', title:'狐の嫁入り', text:'晴れているのに雨が降り、狐火の行列が通り過ぎる。見届ければ、心が冴えわたりそうだ。',
    choices:[{label:'行列を見届ける（HP-5・次の戦闘は閃き率×3）', run: () => { loseRunHp(5); RUN.mods.flash3 = true; return {msg:'頭が冴えわたる。次の戦闘で何かを閃けそうだ。'}; }},
-            {label:'目を伏せて通り過ぎる', run: () => ({})}]},
+            {label:'目を伏せて通り過ぎる（最大HP+3）', run: () => { gainMax(3); return {msg:'狐の加護か、体が少し軽くなった。最大HP+3'}; }}]},
+  {id:'ochimusha', title:'落ち武者の亡霊', text:'古戦場の霧の中、鎧武者の亡霊が刀を差し出してくる。「わが無念を継ぐ者よ…」',
+   choices:[{label:'刀を受け継ぐ（最大HP-8・護符を授かる＋攻撃カードを1枚強化）', run: () => { RUN.max -= 8; RUN.hp = Math.min(RUN.hp, RUN.max); const ups = RUN.deck.map((id, i) => i).filter(i => CARDS[RUN.deck[i] + '+'] && CARDS[RUN.deck[i]].type === 'atk'); if (ups.length) { const i = ups[rnd(ups.length)]; RUN.deck[i] += '+'; } const k = giveRelic(false); return k ? {relic:k, msg:'無念とともに刀の冴えを受け継いだ。'} : {msg:'刀の冴えを受け継いだ。'}; }},
+            {label:'供養する（小判-30・HP全回復）', cond: () => (RUN.gold || 0) >= 30, run: () => { RUN.gold -= 30; RUN.hp = RUN.max; return {msg:'亡霊は穏やかに消えていった。体に力がみなぎる。'}; }},
+            {label:'手を合わせて去る（HP+6回復）', run: () => { healRun(6); return {msg:'静かに冥福を祈った。HP+6'}; }}]},
+  {id:'sekisho', title:'山賊の関所', text:'山道に丸太の柵。「通りたけりゃ、銭を置いていきな！」と山賊が凄む。',
+   choices:[{label:'通行料を払う（小判-40・最大HP+8）', cond: () => (RUN.gold || 0) >= 40, run: () => { RUN.gold -= 40; gainMax(8); return {msg:'山賊は上機嫌で、隠し湯の場所まで教えてくれた。最大HP+8'}; }},
+            {label:'強行突破する（HP-12・小判+60）', run: () => { loseRunHp(12); gainGold(60); return {msg:'柵を蹴破り、山賊の銭箱ごと奪って駆け抜けた。小判+60'}; }},
+            {label:'回り道をする（HP+5回復）', run: () => { healRun(5); return {msg:'遠回りの道は景色がよかった。HP+5'}; }}]},
+  {id:'kappa', title:'河童の相撲', text:'川べりで河童が四股を踏んでいる。「おいらと相撲を取らねえか」',
+   choices:[{label:'相撲を取る（HP-10・支えのカードを3枚から1枚）', run: () => ({suppick:true, pay: () => loseRunHp(10)})},
+            {label:'胡瓜を渡す（小判-15・最大HP+5）', cond: () => (RUN.gold || 0) >= 15, run: () => { RUN.gold -= 15; gainMax(5); return {msg:'河童は喜んで秘伝の薬をくれた。最大HP+5'}; }},
+            {label:'笑って通り過ぎる（小判+10）', run: () => { gainGold(10); return {msg:'河童が落とし物の小判を拾ってくれた。小判+10'}; }}]},
+  {id:'youtou', title:'妖刀', text:'祠に一振りの刀が祀られている。抜けば力を得るが、血を吸うという。',
+   choices:[{label:'妖刀を抜く（最大HP-10・カードを2枚強化）', run: () => { RUN.max -= 10; RUN.hp = Math.min(RUN.hp, RUN.max); const ups = shuffle(RUN.deck.map((id, i) => i).filter(i => CARDS[RUN.deck[i] + '+'])).slice(0, 2); ups.forEach(i => RUN.deck[i] += '+'); return {msg: ups.length ? `体から血の気が引く代わりに、${ups.map(i => CARDS[RUN.deck[i]].name).join('と')}が冴えわたった。` : '妖刀は何も応えなかった。'}; }},
+            {label:'お祓いして封じ直す（HP-5・小判+40）', run: () => { loseRunHp(5); gainGold(40); return {msg:'村人から礼金が届いた。小判+40'}; }},
+            {label:'触れずに去る（最大HP+3）', run: () => { gainMax(3); return {msg:'君子危うきに近寄らず。最大HP+3'}; }}]},
+  {id:'kusuriuri', title:'富山の薬売り', text:'行李を背負った薬売りが「よう効く薬があるよ」と笑う。中には怪しげな黒い丸薬も。',
+   choices:[{label:'怪しい黒薬を飲む（半々で最大HP+10 か HP-12）', run: () => { if (Math.random() < 0.5) { gainMax(10); return {msg:'体の奥から力が湧いてきた！ 最大HP+10'}; } loseRunHp(12); return {msg:'ひどい腹痛に襲われた… HP-12'}; }},
+            {label:'まともな丸薬を買う（小判-30・丸薬を1つ）', cond: () => (RUN.gold || 0) >= 30 && (RUN.potions || []).length < POT_MAX, run: () => { RUN.gold -= 30; const pk = Object.keys(POTIONS)[rnd(Object.keys(POTIONS).length)]; RUN.potions.push(pk); return {msg:`丸薬「${POTIONS[pk].name}」を手に入れた。`}; }},
+            {label:'世間話だけして別れる（HP+5回復）', run: () => { healRun(5); return {msg:'旅の話に花が咲いた。HP+5'}; }}]},
   {id:'dousojin', title:'道祖神', text:'道端の小さな石像に、供え物の跡がある。',
    choices:[{label:'供え物をする（最大HP-4・支えのカードを3枚から1枚）', run: () => ({suppick:true, pay: () => { RUN.max -= 4; RUN.hp = Math.min(RUN.hp, RUN.max); }})},
-            {label:'手を合わせて去る', run: () => ({})}]},
+            {label:'手を合わせて去る（HP+8回復）', run: () => { healRun(8); return {msg:'道祖神に旅の無事を祈った。HP+8'}; }}]},
 ];
 function showEvent(evGiven){
   let ev = evGiven;
