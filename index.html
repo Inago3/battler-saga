@@ -1252,11 +1252,11 @@ const RELICS = {
   houju:   {name:'如意宝珠',     icon:'🔮', tier:3, desc:'閃き率×1.5'},
   fudo:    {name:'不動明王の札', icon:'📜', tier:3, desc:'戦闘ごとに1度だけ、倒れる攻撃をHP1で耐える'},
   ryujin:  {name:'竜神の宝玉',   icon:'🐉', tier:3, desc:'毎ターン開始時にブロック+3'},
-  shuten:  {name:'酒呑童子の盃', icon:'🍶', desc:'毎ターンマナ+1。ただし戦闘で小判が手に入らない', boss:true},
-  mukade:  {name:'大百足の殻',   icon:'🐛', desc:'毎ターン開始時にブロック+6。ただし手札-1', boss:true},
-  hannya:  {name:'般若の面',     icon:'👹', desc:'毎ターンマナ+1。ただしカード報酬がなくなる', boss:true},
-  fujin:   {name:'風神の袋',     icon:'🌀', desc:'毎ターン手札+1。ただし休息でHPを回復できない', boss:true},
-  tengan:  {name:'天眼の数珠',   icon:'📿', desc:'閃き率×1.5。ただし最大HP-10', boss:true},
+  shuten:  {name:'酒呑童子の盃', icon:'🍶', desc:'毎ターンマナ+1。ただし戦闘で手に入る小判が半分', boss:true},
+  mukade:  {name:'大百足の殻',   icon:'🐛', desc:'毎ターン開始時にブロック+6。ただし最大HP-6', boss:true},
+  hannya:  {name:'般若の面',     icon:'👹', desc:'毎ターンマナ+1。ただしカード報酬の候補が2枚に減る', boss:true},
+  fujin:   {name:'風神の袋',     icon:'🌀', desc:'毎ターン手札+1。ただし休息で回復するHPが半分', boss:true},
+  tengan:  {name:'天眼の数珠',   icon:'📿', desc:'閃き率×1.5。ただし最大HP-5', boss:true},
 };
 const RELIC_TIER = {1:'並', 2:'上', 3:'極'};
 /* 護符はメンバーごとに持つ（0=あなた、1〜3=仲間） */
@@ -1283,7 +1283,7 @@ function gainRelic(k, who = 0){
   if (k === 'daruma') { M[maxKey] += 10; M[hpKey] += 10; }
   if (k === 'kakashi') { M[maxKey] += 7; M[hpKey] += 7; }
   if (k === 'senryo') RUN.gold = (RUN.gold || 0) + 150;
-  if (k === 'tengan') { M[maxKey] -= 10; M[hpKey] = Math.min(M[hpKey], M[maxKey]); }
+  if (k === 'tengan' || k === 'mukade') { M[maxKey] -= k === 'tengan' ? 5 : 6; M[hpKey] = Math.min(M[hpKey], M[maxKey]); }
 }
 const relicGetHTML = k => k ? `<div class="relicGet"><span class="relicBig">${ic(RELICS[k])}</span><div><b>護符「${RELICS[k].name}」を手に入れた</b>${RELICS[k].tier ? `<span class="tierTag t${RELICS[k].tier}">${RELIC_TIER[RELICS[k].tier]}</span>` : '<span class="tierTag t3">主</span>'}<br>${RELICS[k].desc}</div></div>` : '';
 const hasRelic = (k, who) => { if (!RUN || !RUN.relics) return false; if (who == null) who = S && S.party && !S.over ? (S.cur || 0) : 0; const r = who ? (RUN.allies && RUN.allies[who - 1] && RUN.allies[who - 1].relics) : RUN.relics; return !!(r && r.includes(k)); };
@@ -1307,13 +1307,23 @@ const POTIONS = {
 Object.keys(RELICS).forEach(k => RELICS[k].key = k); Object.keys(POTIONS).forEach(k => POTIONS[k].key = k);
 const POT_MAX = 2;
 const POT_DROP = {zako:0.4, strong:0.6, boss:1};
+/* 丸薬は一人ずつ持つ。参加者の画面では自分の分を出す */
+const myPots = () => NET.role === 'client' ? ((RUN && RUN.allies && RUN.allies[(NET.me || 1) - 1] && RUN.allies[(NET.me || 1) - 1].potions) || []) : (RUN.potions || []);
+/* 仲間k（1〜）の持ち物で一時的に RUN を置き換えて fn を実行する（出来事・休息を仲間ごとに処理するため） */
+function withMember(k, fn){
+  if (!k || !RUN.allies || !RUN.allies[k - 1]) return fn();
+  const a = RUN.allies[k - 1], keys = ['hp', 'max', 'deck', 'relics', 'job', 'potions'], keep = {}, mods = RUN.mods;
+  keys.forEach(x => { keep[x] = RUN[x]; RUN[x] = a[x] != null ? a[x] : (x === 'relics' || x === 'potions' ? [] : RUN[x]); });
+  RUN.mods = {};
+  try { return fn(); } finally { keys.forEach(x => { a[x] = RUN[x]; RUN[x] = keep[x]; }); RUN.mods = mods; }
+}
 function potBadges(inBattle){
-  const p = RUN.potions || [];
+  const p = myPots();
   if (!p.length) return inBattle ? '' : '<span style="font-size:12px;color:var(--mute)">なし</span>';
   return p.map((k, i) => `<button class="pot" data-p="${i}">${ic(POTIONS[k])}</button>`).join('');
 }
 function showPotMenu(i){
-  const k = RUN.potions[i], d = POTIONS[k];
+  const k = myPots()[i], d = POTIONS[k]; if (!d) return;
   const inBattle = S && !S.over && !$('#ov').classList.contains('open');
   const canUse = inBattle ? !S.busy : !!d.map;
   $('#detail').innerHTML = `<div class="box"><div style="display:flex;gap:12px;align-items:center"><span style="font-size:44px">${ic(d)}</span>
@@ -1323,15 +1333,35 @@ function showPotMenu(i){
     <button class="btn sub" id="potDrop">捨てる</button><button class="btn sub" id="potClose">閉じる</button></div>`;
   $('#detail').classList.add('open');
   $('#potClose').onclick = () => $('#detail').classList.remove('open');
-  if (canUse) $('#potUse').onclick = () => { $('#detail').classList.remove('open'); usePotion(i); };
+  if (canUse) $('#potUse').onclick = () => { $('#detail').classList.remove('open'); if (NET.role === 'client') { NET.hostConn.send({t:'pot', i, tgt: S ? S.target : 0}); toast(`${d.name}を使った`); } else usePotion(i); };
   $('#potDrop').onclick = () => {
     $('#potDrop').outerHTML = `<div class="confirmBox"><b>${ic(d)}${d.name}を本当に捨てますか？</b><span>捨てた丸薬は戻りません。</span>
       <button class="btn" id="potDropYes">捨てる</button><button class="btn sub" id="potDropNo">やめる</button></div>`;
-    $('#potDropYes').onclick = () => { RUN.potions.splice(i, 1); $('#detail').classList.remove('open'); saveRun(); inBattle ? render() : refreshPotUI(); toast(`${d.name}を捨てた`); };
+    $('#potDropYes').onclick = () => { if (NET.role === 'client') NET.hostConn.send({t:'potDrop', i}); myPots().splice(i, 1); $('#detail').classList.remove('open'); saveRun(); inBattle ? render() : refreshPotUI(); toast(`${d.name}を捨てた`); };
     $('#potDropNo').onclick = () => showPotMenu(i);
   };
 }
 function refreshPotUI(){ document.querySelectorAll('.potHost').forEach(el => el.innerHTML = potBadges()); }
+/* 参加者が丸薬を使った（ホストが計算する） */
+function hostRemotePot(k, i, tg, tries = 0){
+  const a = RUN && RUN.allies && RUN.allies[k - 1]; if (!a || !a.potions || !a.potions[i]) return;
+  const pk = a.potions[i];
+  if (S && !S.over && S.party && !$('#ov').classList.contains('open')) {
+    if (S.busy) { if (tries < 100) setTimeout(() => hostRemotePot(k, i, tg, tries + 1), 150); return; }
+    if (!memberAlive(k)) return;
+    a.potions.splice(i, 1); useMember(k);
+    const keepT = S.target; if (tg != null && S.Es[tg] && S.Es[tg].hp > 0) S.target = tg;
+    addLog(`${a.name || JOBS[a.job].name}が丸薬「${POTIONS[pk].name}」を使った`);
+    if (pk === 'kayaku') { rawEnemy(15); }
+    if (pk === 'kinso') heal(15);
+    if (pk === 'kitsuke') S.mana += 2;
+    if (pk === 'koh') { S.t.koh = true; }
+    if (pk === 'tetsugan') gainBlock(12);
+    if (pk === 'onizake') S.P.taka += 2;
+    if (S.Es[keepT] && S.Es[keepT].hp > 0) S.target = keepT;
+    useMember(0); render(); if (!checkWin()) saveBattle();
+  } else if (POTIONS[pk].map) { a.potions.splice(i, 1); a.hp = Math.min(a.max, a.hp + 15); saveRun(); netSync(); }
+}
 function usePotion(i){
   const k = RUN.potions[i];
   if (S && !S.over && !$('#ov').classList.contains('open')) {
@@ -1354,7 +1384,7 @@ function usePotion(i){
 }
 const initDeck = j => Array(5).fill(JOBS[j].basic).concat(['guard','guard','guard','guard','kiai']);
 /* 段位：職業ごとに10段階。1段目は今の難易度、クリアで次の段が開く */
-const GAME_VER = '12/05-3';
+const GAME_VER = '12/05-4';
 const DAN = ['入門','初伝','中伝','奥伝','目録','免許','皆伝','師範','宗家','天下無双'];
 const DAN_RULE = ['敵のHP-20%・攻撃-1（練習）','敵のHP-10%','いつもの難易度','強敵のHP+10%・敵が「大技」を溜め、「背水」になる','雑兵のHP+10%・「仲間を呼ぶ」「鼓舞」する敵','幕の主のHP+10%・攻撃に「弱体化」が付く','開始時の最大HP-5・「双子」の敵（同じターンに倒さないと蘇る）','休息の回復30%→25%・雑兵の攻撃+1','強敵・幕の主の攻撃+1・開始時に呪い「迷い」','開始時の小判0・幕の主のHP+20%・仕掛けが増える'];
 let danMax = load('bs2_dan', {});
@@ -1730,6 +1760,7 @@ function pickEncounter(kind){
   const enc = c[rnd(c.length)]; RUN.last[kind] = enc.join(); return enc;
 }
 function enterNode(r, c){
+  if (RUN) { RUN.restSent = false; RUN.evSent = false; }
   RUN.pos = {r, c}; RUN.path.push(`${r},${c}`); RUN.floorsTotal++;
   const t = r === ROWS ? 'boss' : RUN.map[r][c].t;
   saveRun();
@@ -1903,12 +1934,50 @@ function showEvent(evGiven){
     if (!pool.length) { RUN.seenEvents = []; pool = EVENTS.filter(e => !e.rare); }
     ev = pool[rnd(pool.length)]; RUN.seenEvents.push(ev.id); RUN.curEvent = ev.id; saveRun();
   }
+  if (!evGiven || !RUN.evSent) { RUN.evSent = true; sendRemoteEvents(ev); }
   const ch = ev.choices.filter(c => !c.cond || c.cond());
   OV_BG = 'event'; confirmList(`<h2>${ev.title}</h2><p style="font-size:14px;line-height:1.9">${ev.text}</p><p style="font-size:12px;color:var(--mute)">HP ${RUN.hp}/${RUN.max}</p>`,
     ch.map(c => ({label: c.label})), i => eventResult(ch[i].run(), ev), {hint:'どうするか選んでください'});
 }
+const TEAM_EVENTS = ['tsujigiri', 'tobaku', 'uchikowashi'];
+const EV_PEND = {};
+function sendRemoteEvents(ev){
+  if (NET.role !== 'host' || !NET.started || !RUN.allies) return;
+  RUN.allies.forEach((a, i) => {
+    if (!a.remote) return;
+    const k = i + 1;
+    if (TEAM_EVENTS.includes(ev.id)) { netSendTo(a.remote, {t:'evInfo', title: ev.title, msg:'この出来事はホストが決めます。'}); return; }
+    const ch = withMember(k, () => ev.choices.map((c, ci) => (!c.cond || c.cond()) ? ci : -1).filter(ci => ci >= 0));
+    EV_PEND[k] = {ev: ev.id, ch, step:'choose'};
+    netSendTo(a.remote, {t:'event', title: ev.title, text: ev.text, hp: `${a.hp}/${a.max}`, choices: ch.map(ci => ({i: ci, label: ev.choices[ci].label}))});
+  });
+}
+function hostEvPick(k, peer, d){
+  const P = EV_PEND[k], ev = P && EVENTS.find(e => e.id === P.ev), ci = +d.i;
+  if (!P || P.step !== 'choose' || !ev || !P.ch.includes(ci)) return;
+  const a = RUN.allies[k - 1];
+  const r = withMember(k, () => ev.choices[ci].run()) || {};
+  if (r.remove) { P.step = 'card'; P.mode = 'remove'; P.pay = r.pay; netSendTo(peer, {t:'evCards', title:'削るカードを選ぶ', mode:'remove', cards: a.deck.slice()}); return; }
+  if (r.suppick || r.bookpick) { P.step = 'card'; P.mode = 'add'; P.pay = r.pay;
+    P.opts = withMember(k, () => shuffle(pool().filter(id => CARDS[id].cls === 'sup')).slice(0, 3));
+    netSendTo(peer, {t:'evCards', title:'授かるカードを選ぶ', mode:'add', cards: P.opts}); return; }
+  if (r.pay) withMember(k, r.pay);
+  delete EV_PEND[k]; saveRun(); netSync();
+  netSendTo(peer, {t:'evRes', msg: r.msg || (r.relic ? '' : '何事もなく先へ進んだ。'), relic: r.relic || null, hp: `${a.hp}/${a.max}`});
+  if (r.relic) toast(`${a.name}は護符「${RELICS[r.relic].name}」を授かった`);
+}
+function hostEvCard(k, peer, d){
+  const P = EV_PEND[k]; if (!P || P.step !== 'card') return;
+  const a = RUN.allies[k - 1]; let msg = '何もしなかった。';
+  if (!d.skip) {
+    if (P.mode === 'remove' && a.deck[+d.idx] && a.deck.length > 1) { const id = a.deck[+d.idx]; if (P.pay) withMember(k, P.pay); a.deck.splice(+d.idx, 1); msg = `「${CARDS[id].name}」を削った。`; }
+    if (P.mode === 'add' && P.opts && P.opts.includes(d.id)) { if (P.pay) withMember(k, P.pay); a.deck.push(d.id); msg = `「${CARDS[d.id].name}」を授かった。`; }
+  }
+  delete EV_PEND[k]; saveRun(); netSync();
+  netSendTo(peer, {t:'evRes', msg, hp: `${a.hp}/${a.max}`});
+}
 function eventResult(r, ev){
-  RUN.curEvent = null;
+  RUN.curEvent = null; RUN.evSent = false;
   const back = () => showEvent(ev);
   const finish = fn => o => { if (r.pay) r.pay(); fn(o); saveRun(); showMap(); };
   if (r.battle) return startBattle(pickEncounter(r.battle), r.battle);
@@ -2416,7 +2485,7 @@ function memberStartTurn(){
   if (S.P.kago && S.turnNo > 1) { heal(S.P.kago * 2); addLog(`加護：HP${S.P.kago * 2}回復`); }
   if (S.nextBlock) { S.P.block += S.nextBlock; addLog(`陣：ブロック+${S.nextBlock}`); S.nextBlock = 0; }
   const n = Math.max(1, 5 + S.nextDraw - S.oppress + (hasRelic('fujin') ? 1 : 0) + (S.style === 'haya' ? 1 : 0)
-    + (hasRelic('tabi') && S.turnNo === 1 ? 2 : 0) + (hasRelic('yatagarasu') && S.turnNo >= 3 ? 1 : 0) - (hasRelic('mukade') ? 1 : 0));
+    + (hasRelic('tabi') && S.turnNo === 1 ? 2 : 0) + (hasRelic('yatagarasu') && S.turnNo >= 3 ? 1 : 0));
   S.nextMana = 0; S.nextDraw = 0; S.oppress = 0;
   S.t = {slash:0, atk:0, played:0, zanshin:false, kamikaze:false};
   drawN(n);
@@ -3378,23 +3447,26 @@ function showReward(){
   // 仲間（CPU）もそれぞれ自分の報酬からカードを1枚選ぶ
   const allyGot = (RUN.allies || []).map((a, ai) => {
     const cand = shuffle(Object.keys(CARDS).filter(k => ['gen','sup'].includes(CARDS[k].cls) && !CARDS[k].up && isUnlocked(k) && (!jobOf(k) || jobOf(k) === a.job) && (!CARDS[k].coop || RUN.allies.length))).slice(0, 3);
-    if (a.remote) { netSendTo(a.remote, {t:'reward', k: ai + 1, opts: cand}); return `${a.name || JOBS[a.job].name}はカードを選んでいる`; }
+    if (a.remote) {
+      let pot = null, potFull = false;
+      if (Math.random() < POT_DROP[S.rank]) { const pk = Object.keys(POTIONS)[rnd(Object.keys(POTIONS).length)]; a.potions = a.potions || []; if (a.potions.length < POT_MAX) { a.potions.push(pk); pot = pk; } else potFull = true; }
+      netSendTo(a.remote, {t:'reward', k: ai + 1, opts: cand, pot, potFull}); return `${a.name || JOBS[a.job].name}はカードを選んでいる`; }
     const pick = cand.find(k => CARDS[k].cls === 'sup') || cand[0];
     if (pick && a.deck.length < 30) { a.deck.push(pick); return `${JOBS[a.job].name}は「${CARDS[pick].name}」を加えた`; }
     return `${JOBS[a.job].name}はカードを加えなかった`;
   });
   let gold = {zako:10 + rnd(11), strong:25 + rnd(11), boss:95 + rnd(11)}[S.rank] || 10;
   if (hasRelic('kinchaku')) gold = Math.round(gold * 1.5);
-  if (hasRelic('shuten')) gold = 0;
+  if (hasRelic('shuten')) gold = Math.round(gold / 2);
   RUN.gold = (RUN.gold || 0) + gold;
   const headBase = `<h2>勝 利</h2><p style="text-align:center">${S.title}を${S.turnNo}ターンで撃破。残りHP ${RUN.hp}/${RUN.max}<br>小判 🪙+${gold}（所持 ${RUN.gold}）</p>${relicHTML}${allyGot.length ? `<p class="allyGot">仲間：${allyGot.join('／')}</p>` : ''}`;
-  if (RUN.relics.includes('hannya')) {
+  if (false) {
     const r0 = () => { openOv(headBase + potHTML() + bagHTML() + '<p style="text-align:center">般若の面の呪いで、カードの報酬はない。</p><button class="btn" id="rNext">先へ進む</button>'); bindPot(r0); $('#rNext').onclick = nextFloor; };
     r0();
     return;
   }
   const rpool = shuffle(pool());
-  const n = RUN.relics.includes('maneki') ? 4 : 3;
+  const n = Math.max(2, (RUN.relics.includes('maneki') ? 4 : 3) - (RUN.relics.includes('hannya') ? 1 : 0));
   rewardIds = rpool.slice(0, n);
   if (S.rank === 'strong' && !rewardIds.some(id => CARDS[id].cls === 'sup')) rewardIds[n - 1] = rpool.find(id => CARDS[id].cls === 'sup' && !rewardIds.includes(id));
   rewardSel = null;
@@ -3411,20 +3483,38 @@ function showReward(){
   };
   render();
 }
+const REST_PEND = {};
+function sendRemoteRest(){
+  if (NET.role !== 'host' || !NET.started || !RUN.allies) return;
+  RUN.allies.forEach((a, i) => { if (!a.remote) return; const k = i + 1;
+    const healN = withMember(k, () => Math.round(RUN.max * ((danLv() >= 8 ? 0.25 : 0.3) + (hasRelic('torii') ? 0.15 : 0)) * (hasRelic('fujin') ? 0.5 : 1)));
+    REST_PEND[k] = {healN};
+    netSendTo(a.remote, {t:'rest', heal: healN, hp: `${a.hp}/${a.max}`, deck: a.deck.slice()}); });
+}
+function hostRestPick(k, peer, d){
+  const P = REST_PEND[k], a = RUN.allies[k - 1]; if (!P || !a) return;
+  let msg = '';
+  if (d.heal) { a.hp = Math.min(a.max, a.hp + P.healN); msg = `HPが${P.healN}回復した。`; }
+  else if (a.deck[+d.idx] && CARDS[a.deck[+d.idx] + '+']) { const id = a.deck[+d.idx]; a.deck[+d.idx] = id + '+'; msg = `「${CARDS[id + '+'].name}」に強化した。`; }
+  else return;
+  delete REST_PEND[k]; saveRun(); netSync();
+  netSendTo(peer, {t:'evRes', msg, hp: `${a.hp}/${a.max}`});
+}
 function showRest(){
   OV_BG = 'rest';
-  const healN = Math.round(RUN.max * ((danLv() >= 8 ? 0.25 : 0.3) + (hasRelic('torii') ? 0.15 : 0))), noHeal = hasRelic('fujin');
+  if (!RUN.restSent) { RUN.restSent = true; sendRemoteRest(); }
+  const healN = Math.round(RUN.max * ((danLv() >= 8 ? 0.25 : 0.3) + (hasRelic('torii') ? 0.15 : 0)) * (hasRelic('fujin') ? 0.5 : 1)), noHeal = false;
   openOv(`<h2>休 息</h2><p style="text-align:center">焚き火の前で一息つく。HP ${RUN.hp}/${RUN.max}</p>
-    <button class="btn" id="hHeal" ${noHeal ? 'disabled' : ''}>体を休める（HP+${healN}）${noHeal ? '<br><small>風神の袋のせいで眠れない</small>' : ''}</button>
+    <button class="btn" id="hHeal">体を休める（HP+${healN}）${hasRelic('fujin') ? '<br><small>風神の袋のせいで眠りが浅い（回復半分）</small>' : ''}</button>
     <button class="btn sub" id="hSmith">鍛錬する（カードを1枚強化）</button>
     ${(RUN.allies || []).length ? `<button class="btn sub" id="hMend">手当て（仲間1人のHPを30%回復）</button>` : ''}`);
   // 仲間（CPU）もそれぞれ選ぶ：HPが7割未満なら休む、それ以外は鍛錬（ランダムに1枚強化）
   const allyRest = () => (RUN.allies || []).forEach(a => {
-    if (a.remote) { a.hp = Math.min(a.max, a.hp + Math.round(a.max * (danLv() >= 8 ? 0.25 : 0.3))); return; }
+    if (a.remote) return;   // 参加者は自分で選ぶ（hostRestPick）
     if (a.hp < a.max * 0.7) a.hp = Math.min(a.max, a.hp + Math.round(a.max * (danLv() >= 8 ? 0.25 : 0.3)));
     else { const ups = a.deck.map((id, i) => i).filter(i => CARDS[a.deck[i] + '+']); if (ups.length) { const i = ups[rnd(ups.length)]; a.deck[i] += '+'; } }
   });
-  $('#hHeal').onclick = () => { se('heal', .6); RUN.hp = Math.min(RUN.max, RUN.hp + healN); allyRest(); showMap(); };
+  $('#hHeal').onclick = () => { se('heal', .6); RUN.restSent = false; RUN.hp = Math.min(RUN.max, RUN.hp + healN); allyRest(); showMap(); };
   const hm = $('#hMend'); if (hm) hm.onclick = () => {
     const items = RUN.allies.map((a, i) => ({label:`<b>${netEsc(memberName(i + 1))}</b>（${JOBS[a.job].name}）　HP ${a.hp}/${a.max} → ${Math.min(a.max, a.hp + Math.round(a.max * 0.3))}`}));
     confirmList('<h2>手当て</h2><p style="text-align:center">だれの手当てをする？</p>', items, i => { const a = RUN.allies[i]; allyRest(); a.hp = Math.min(a.max, a.hp + Math.round(a.max * 0.3)); toast(`${memberName(i + 1)}の手当てをした`); showMap(); }, {hint:'仲間を選んでください', back: showRest});
@@ -3432,7 +3522,7 @@ function showRest(){
   $('#hSmith').onclick = () => {
     const list = RUN.deck.map((id, i) => ({id, i})).filter(o => CARDS[o.id + '+']);
     if (!list.length) return toast('強化できるカードがない');
-    pickCards(list, '強化するカード（長押しで強化後を確認）', o => { allyRest(); RUN.deck[o.i] = o.id + '+'; toast(`${CARDS[o.id + '+'].name}に強化した`); showMap(); }, showRest, id => id + '+');
+    pickCards(list, '強化するカード（長押しで強化後を確認）', o => { RUN.restSent = false; allyRest(); RUN.deck[o.i] = o.id + '+'; toast(`${CARDS[o.id + '+'].name}に強化した`); showMap(); }, showRest, id => id + '+');
   };
 }
 function endRun(win){
@@ -3894,30 +3984,33 @@ const ROOM = {ns:null};
 (async () => { try { if (window.claude && claude.use) ROOM.ns = await claude.use('room'); } catch(e) { ROOM.ns = null; } })();
 async function packMsg(obj){
   const s = JSON.stringify(obj);
+  if (s.length < 1500) return 'j' + s;   // 小さい知らせ（カードを使った等）は圧縮せずすぐ送る
   if (window.CompressionStream) { try {
     const buf = new Uint8Array(await new Response(new Blob([s]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
     let bin = ''; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
     return 'z' + btoa(bin); } catch(e){} }
   return 'j' + s;
 }
+
 async function unpackMsg(str){
   if (str[0] === 'z') { const bin = atob(str.slice(1)), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
     return JSON.parse(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text()); }
   return JSON.parse(str.slice(1));
 }
 function roomTransport(ns, lobbyFallback){
+  const fastMode = ns === MQTT_NS;
   const me = 'u' + rnd(1e9).toString(36) + Date.now().toString(36).slice(-4);
   let seq = 0; const bufs = {}, lastState = {};
-  const T = {kind:'room', me, r:null, conns:{}, peerOf:{}};
+  const T = {kind:'room', me, r:null, conns:{}, peerOf:{}, fast: fastMode};
   // 4KB 制限があるので圧縮して小分けに送る。状態(state)は最新だけ送れば良いので、送信中に来た古いものは捨てる
   const pending = {}; const busy = {};
   async function sendRaw(to, d){
     const k = ++seq, str = await packMsg(d), size = str[0] === 'z' ? 3000 : 1000, n = Math.ceil(str.length / size) || 1;
-    for (let i = 0; i < n; i++) { try { await T.r.emit('m', {c:T.code, to, from:me, k, i, n, s:str.slice(i * size, (i + 1) * size)}); } catch(e){ T.lastErr = e; } if (n > 2) await sleep(30); }
+    for (let i = 0; i < n; i++) { try { await T.r.emit('m', {c:T.code, to, from:me, k, i, n, s:str.slice(i * size, (i + 1) * size)}); } catch(e){ T.lastErr = e; } if (n > 2) await sleep(T.fast ? 0 : 30); }
   }
   async function send(to, d){
     if (d && d.t === 'state') { pending[to] = d; if (busy[to]) return; busy[to] = true;
-      while (pending[to]) { const x = pending[to]; pending[to] = null; await sendRaw(to, x); await sleep(180); }
+      while (pending[to]) { const x = pending[to]; pending[to] = null; await sendRaw(to, x); await sleep(T.fast ? 50 : 180); }
       busy[to] = false; return; }
     await sendRaw(to, d);
   }
@@ -4103,6 +4196,11 @@ function hostOnMsg(peer, d){
     else if (d.op === 'undo') st.pop(); else if (d.op === 'clear') st.length = 0;
     saveRun(); const sv = $('#memoSvg'); if (sv) sv.innerHTML = memoPaths(); netSync(); return;
   }
+  if (d.t === 'pot') return hostRemotePot(k, +d.i, d.tgt == null ? null : +d.tgt);
+  if (d.t === 'potDrop') { const a = RUN && RUN.allies && RUN.allies[k - 1]; if (a && a.potions && a.potions[+d.i]) { a.potions.splice(+d.i, 1); saveRun(); netSync(); } return; }
+  if (d.t === 'evPick') return hostEvPick(k, peer, d);
+  if (d.t === 'evCard') return hostEvCard(k, peer, d);
+  if (d.t === 'restPick') return hostRestPick(k, peer, d);
   if (d.t === 'play') return hostRemotePlay(k, +d.uid, d.ally == null ? null : +d.ally, 0, d.tgt == null ? null : +d.tgt);
   if (d.t === 'end') { hostReady(k); return; }
   if (d.t === 'pick') { const a = RUN.allies[k - 1]; if (a && CARDS[d.id] && !CARDS[d.id].up && a.deck.length < 40) { a.deck.push(d.id); toast(`${a.name}は「${CARDS[d.id].name}」を加えた`); } return; }
@@ -4170,11 +4268,11 @@ function netSync(){
     const ovOpen = $('#ov').classList.contains('open');
     let snap = null;
     if (S && S.party) { saveCur(); const c = JSON.parse(JSON.stringify(S)); c.log = c.log.slice(-30); snap = c; }
-    const R = RUN ? {act:RUN.act, pos:RUN.pos, hp:RUN.hp, max:RUN.max, job:RUN.job, dan:RUN.dan, relics:RUN.relics, allies:(RUN.allies || []).map(a => ({job:a.job, hp:a.hp, max:a.max, name:a.name})), potions:[], mods:{}} : null;
+    const R = RUN ? {act:RUN.act, pos:RUN.pos, hp:RUN.hp, max:RUN.max, job:RUN.job, dan:RUN.dan, relics:RUN.relics, gold:RUN.gold, allies:(RUN.allies || []).map(a => ({job:a.job, hp:a.hp, max:a.max, name:a.name, relics:a.relics || [], potions:a.potions || [], deck:a.deck})), potions:[], mods:{}} : null;
     const ov = ovOpen ? $('#ov').innerHTML : null;
     const fx = NET.fx.splice(0, 30);
     netBroadcast({t:'state', S: snap, R, ov, fx, battle: !!(S && !S.over && !ovOpen)});
-  }, 80);
+  }, NET.transport && NET.transport.fast ? 30 : 80);
 }
 /* ---- 参加者 ---- */
 async function netJoin(code){
@@ -4220,14 +4318,14 @@ function netPlay(uid){
   if (d.ally && aliveMembers().length > 1 && S.allyPick == null) { S.pickMode = S.pickMode === uid ? null : uid; S.sel = S.pickMode; render(); return; }
   const msg = {t:'play', uid, ally:S.allyPick, tgt:S.target};
   NET.hostConn.send(msg); NET.pendPlay = {msg, at: Date.now(), tries: 0};
+  se('card', .5);
+  { const i = ME.hand.indexOf(c); if (i >= 0) ME.hand.splice(i, 1); ME.mana = (ME.mana || 0) - d.cost; NET.pendHide = uid; }
   S.allyPick = null; S.pickMode = null; S.sel = null; render();
 }
 // 使ったカードがホストに届いていなければ（3秒たっても手札に残っていれば）送り直す
 function clientCheckPending(){
   const pp = NET.pendPlay; if (!pp || !S) return;
-  const ME = memberData(S.me);
-  if (!ME || !ME.hand.some(c => c.uid === pp.msg.uid)) { NET.pendPlay = null; return; }
-  if (Date.now() - pp.at > 3000) { if (pp.tries >= 3) { NET.pendPlay = null; toast('カードが届きませんでした。もう一度使ってください'); return; } pp.tries++; pp.at = Date.now(); NET.hostConn.send(pp.msg); }
+  if (Date.now() - pp.at > 3000) { if (pp.tries >= 3) { NET.pendPlay = null; toast('カードが届きませんでした。もう一度使ってください'); render(); return; } pp.tries++; pp.at = Date.now(); NET.hostConn.send(pp.msg); }
 }
 setInterval(() => { if (NET.role === 'client') clientCheckPending(); }, 1000);
 function netEnd(){ if (!S || S.over) return; NET.readyTurn = S.turnNo; NET.readyAt = Date.now(); NET.hostConn.send({t:'end'}); render(); }
@@ -4240,7 +4338,12 @@ function clientOnMsg(d){
   if (d.t === 'ver') { toast(`ホストと版が違います（ホスト：${String(d.v).slice(0, 12)}／あなた：${GAME_VER}）。両方ともゲームを開き直してください`, 5000); return; }
   if (d.t === 'full') { toast('この部屋は旅の途中で、空いている席がありません'); return; }
   if (d.t === 'bye') { NET.role = null; toast('ホストが部屋を閉じました'); showTitle(); return; }
-  if (d.t === 'reward') { clientReward(d.opts || []); return; }
+  if (d.t === 'event') return clientEvent(d);
+  if (d.t === 'evCards') return clientEvCards(d);
+  if (d.t === 'rest') return clientRest(d);
+  if (d.t === 'evRes') return clientEvRes(d);
+  if (d.t === 'evInfo') { toast(`${d.title}：${d.msg}`, 3000); return; }
+  if (d.t === 'reward') { clientReward(d.opts || [], d); return; }
   if (d.t === 'chest') { const opts = (d.opts || []).filter(k => RELICS[k]); if (!opts.length) return; NET.rewardOpen = true; NET.ovLocal = true;
     openOv(`<h2>宝 箱</h2><p style="text-align:center">欲しい護符を1つ選ぶ（同じ物を選んだ人とは、じゃんけん）</p>${opts.map(k => `<button class="choice chestOpt" data-k="${k}"><span style="font-size:24px">${RELICS[k].icon}</span> <b>${RELICS[k].name}</b><br><small style="color:var(--ink)">${RELICS[k].desc}</small></button>`).join('')}`);
     NET.ovLocal = false;
@@ -4253,6 +4356,8 @@ function clientOnMsg(d){
     if (d.S) {
       const keepSel = S && S.sel, keepPick = S && S.pickMode, keepAlly = S && S.allyPick;
       S = d.S; S.me = NET.me; S.sel = keepSel; S.pickMode = keepPick; S.allyPick = keepAlly;
+      if (NET.pendPlay) { const ME = memberData(S.me), pc = ME && ME.hand.find(c => c.uid === NET.pendPlay.msg.uid);
+        if (!pc) NET.pendPlay = null; else { NET.pendPlay.seen = Date.now(); ME.hand.splice(ME.hand.indexOf(pc), 1); ME.mana -= CARDS[pc.id].cost; } }
       if (S.bid !== prevBid || !document.getElementById('en0')) { NET.readyTurn = -1; setupEnemyVisual(); setupParty(); setHeroEmblem(); }
       render();
       (d.fx || []).forEach(f => { const el = document.getElementById(f.id); if (el) floatAt(el, f.text, f.color); });
@@ -4277,18 +4382,56 @@ function netSanitize(html){
   t.content.querySelectorAll('*').forEach(n => { [...n.attributes].forEach(a => { if (/^on/i.test(a.name) || /^\s*javascript:/i.test(a.value)) n.removeAttribute(a.name); }); if (n.tagName === 'BUTTON' || n.tagName === 'INPUT') n.setAttribute('disabled', ''); if (!['memoSvg','mapBox','mPen','mUndo','mErase'].includes(n.id)) n.removeAttribute('id'); });
   const div = document.createElement('div'); div.appendChild(t.content.cloneNode(true)); return div.innerHTML;
 }
-function clientReward(opts){
+/* 参加者だけの画面（出来事・休息）：ホストの画面の写しの上に出す */
+function clientLocal(html, bind){ NET.rewardOpen = true; NET.ovLocal = true; OV_BG = 'event'; openOv(html); NET.ovLocal = false; bind && bind(); }
+function clientBack(){ NET.rewardOpen = false; if (NET.lastOv) { NET.ovLocal = true; openOv(`<div class="netMirror">${netSanitize(NET.lastOv)}</div><p class="netWait">ホストが選んでいます…</p>`); NET.ovLocal = false; if ($('#memoSvg')) bindMemo(); } else closeOv(); }
+function clientEvent(d){
+  clientLocal(`<h2>${netEsc(d.title)}</h2><p style="font-size:14px;line-height:1.9">${d.text}</p><p style="font-size:12px;color:var(--mute)">あなたのHP ${netEsc(d.hp)}　（あなたの分を選べます）</p>
+    ${(d.choices || []).map(c => `<button class="choice evC" data-i="${+c.i}">${netEsc(c.label)}</button>`).join('')}`,
+    () => document.querySelectorAll('#ov .evC').forEach(b => b.onclick = () => { NET.hostConn.send({t:'evPick', i: +b.dataset.i}); clientLocal('<h2>…</h2><p style="text-align:center">ホストの返事を待っています…</p>'); }));
+}
+function clientEvCards(d){
+  let sel = null;
+  const draw = () => clientLocal(`<h2>${netEsc(d.title)}</h2><div class="cardGrid">${(d.cards || []).map((id, i) => CARDS[id] ? cardHTML({id}, {pick: sel === i}).replace('class="card', `data-x="${i}" class="card`) : '').join('')}</div>
+      <button class="btn" id="ecOk" ${sel == null ? 'disabled' : ''}>決める</button><button class="btn sub" id="ecSkip">やめる</button>`,
+    () => { document.querySelectorAll('#ov .card[data-x]').forEach(el => el.onclick = () => { sel = +el.dataset.x; draw(); });
+      $('#ecOk').onclick = () => { if (sel == null) return; NET.hostConn.send(d.mode === 'remove' ? {t:'evCard', idx: sel} : {t:'evCard', id: d.cards[sel]}); clientLocal('<h2>…</h2><p style="text-align:center">ホストの返事を待っています…</p>'); };
+      $('#ecSkip').onclick = () => { NET.hostConn.send({t:'evCard', skip:true}); clientLocal('<h2>…</h2>'); }; });
+  draw();
+}
+function clientRest(d){
+  clientLocal(`<h2>休 息</h2><p style="text-align:center">あなたの番。HP ${netEsc(d.hp)}</p>
+    <button class="btn" id="crHeal">体を休める（HP+${+d.heal}）</button><button class="btn sub" id="crSmith">鍛錬する（カードを1枚強化）</button>`, () => {
+    $('#crHeal').onclick = () => { NET.hostConn.send({t:'restPick', heal:true}); clientLocal('<h2>…</h2>'); };
+    $('#crSmith').onclick = () => {
+      const list = (d.deck || []).map((id, i) => ({id, i})).filter(o => CARDS[o.id + '+']);
+      if (!list.length) return toast('強化できるカードがない');
+      let sel = null;
+      const draw = () => clientLocal(`<h2>強化するカード</h2><div class="cardGrid">${list.map(o => cardHTML({id: o.id + '+'}, {pick: sel === o.i}).replace('class="card', `data-x="${o.i}" class="card`)).join('')}</div>
+        <button class="btn" id="csOk" ${sel == null ? 'disabled' : ''}>強化する</button><button class="btn sub" id="csBack">戻る</button>`, () => {
+          document.querySelectorAll('#ov .card[data-x]').forEach(el => el.onclick = () => { sel = +el.dataset.x; draw(); });
+          $('#csOk').onclick = () => { if (sel == null) return; NET.hostConn.send({t:'restPick', idx: sel}); clientLocal('<h2>…</h2>'); };
+          $('#csBack').onclick = () => clientRest(d); });
+      draw(); };
+  });
+}
+function clientEvRes(d){
+  clientLocal(`<h2>結果</h2>${d.msg ? `<p style="text-align:center">${netEsc(d.msg)}</p>` : ''}${d.relic && RELICS[d.relic] ? relicGetHTML(d.relic) : ''}<p style="text-align:center;font-size:12px;color:var(--mute)">あなたのHP ${netEsc(d.hp || '')}</p><button class="btn" id="erOk">OK</button>`,
+    () => { $('#erOk').onclick = clientBack; });
+}
+function clientReward(opts, info = {}){
   opts = opts.filter(id => CARDS[id]); if (!opts.length) return;
+  const potLine = info.pot && POTIONS[info.pot] ? `<div class="relicGet"><span class="relicBig">${ic(POTIONS[info.pot])}</span><div><b>丸薬「${POTIONS[info.pot].name}」を拾った</b><br>${POTIONS[info.pot].desc}</div></div>` : info.potFull ? '<p style="text-align:center;font-size:12px">丸薬が落ちていたが、いっぱいで拾えなかった</p>' : '';
   NET.rewardOpen = true; let sel = null;
   const draw = () => {
     NET.ovLocal = true;
-    openOv(`<h2>あなたの報酬</h2><p style="text-align:center">1枚選んでデッキに加える</p>
+    openOv(`<h2>あなたの報酬</h2>${potLine}<p style="text-align:center">1枚選んでデッキに加える</p>
       <div class="cardGrid">${opts.map(id => cardHTML({id}, {pick: sel === id}).replace('class="card', `data-id="${id}" class="card`)).join('')}</div>
       <button class="btn" id="rwOk" ${sel ? '' : 'disabled'}>${sel ? CARDS[sel].name + 'を加える' : 'カードを選ぶ'}</button>
       <button class="btn sub" id="rwSkip">スキップ</button>`);
     NET.ovLocal = false;
     document.querySelectorAll('#ov .card').forEach(el => el.onclick = () => { sel = el.dataset.id; draw(); });
-    const back = () => { NET.rewardOpen = false; if (NET.lastOv) { NET.ovLocal = true; openOv(`<div class="netMirror">${netSanitize(NET.lastOv)}</div><p class="netWait">ホストが選んでいます…</p>`); NET.ovLocal = false; } else closeOv(); };
+    const back = clientBack;
     $('#rwOk').onclick = () => { NET.hostConn.send({t:'pick', id:sel}); toast(`${CARDS[sel].name}を加えた`); back(); };
     $('#rwSkip').onclick = back;
   };
