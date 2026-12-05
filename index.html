@@ -536,6 +536,12 @@ button{font-family:inherit;touch-action:manipulation;cursor:pointer}
 .seg button{background:var(--paper-raised);border:1.5px solid var(--edge);color:var(--ink);font-family:var(--sans)}
 .seg button.on{border-color:var(--soft-shu);background:#FBE9E4;color:var(--shu-deep);font-weight:700}
 .deckList{color:var(--ink)}
+.deckPeek{margin:10px 0;background:rgba(255,250,240,.7);border:1px solid var(--line,#c9b89a);border-radius:12px;padding:6px 10px}
+.deckPeek summary{cursor:pointer;font-weight:bold;font-size:14px;padding:4px 0;color:var(--ai,#2a4a8a)}
+.deckPeek .cardGrid{grid-template-columns:repeat(4,1fr);gap:6px;margin-top:6px}
+.deckPeek .cardGrid .card{height:auto;min-height:92px;max-width:84px;font-size:10px;padding:4px}
+.deckPeek .dpWrap{position:relative;width:100%;display:flex;justify-content:center}
+.deckPeek .dpN{position:absolute;top:-4px;right:-2px;background:var(--shu,#c0392b);color:#fff;border-radius:10px;font-size:11px;padding:0 6px;z-index:2}
 .cardGrid .card.pick{box-shadow:0 0 0 3px var(--soft-shu),0 4px 0 rgba(43,43,43,.2)}
 .jobItem b{font-family:var(--sans)}
 .danRule{color:var(--ink)}
@@ -1384,7 +1390,7 @@ function usePotion(i){
 }
 const initDeck = j => Array(5).fill(JOBS[j].basic).concat(['guard','guard','guard','guard','kiai']);
 /* 段位：職業ごとに10段階。1段目は今の難易度、クリアで次の段が開く */
-const GAME_VER = '12/05-7';
+const GAME_VER = '12/05-8';
 const DAN = ['入門','初伝','中伝','奥伝','目録','免許','皆伝','師範','宗家','天下無双'];
 const DAN_RULE = ['敵のHP-20%・攻撃-1（練習）','敵のHP-10%','いつもの難易度','強敵のHP+10%・敵が「大技」を溜め、「背水」になる','雑兵のHP+10%・「仲間を呼ぶ」「鼓舞」する敵','幕の主のHP+10%・攻撃に「弱体化」が付く','開始時の最大HP-5・「双子」の敵（同じターンに倒さないと蘇る）','休息の回復30%→25%・雑兵の攻撃+1','強敵・幕の主の攻撃+1・開始時に呪い「迷い」','開始時の小判0・幕の主のHP+20%・仕掛けが増える'];
 let danMax = load('bs2_dan', {});
@@ -1760,6 +1766,7 @@ function pickEncounter(kind){
   const enc = c[rnd(c.length)]; RUN.last[kind] = enc.join(); return enc;
 }
 function enterNode(r, c){
+  DECK_PEEK_OPEN = false;
   if (RUN) { RUN.restSent = false; RUN.evSent = false; }
   RUN.pos = {r, c}; RUN.path.push(`${r},${c}`); RUN.floorsTotal++;
   const t = r === ROWS ? 'boss' : RUN.map[r][c].t;
@@ -1876,6 +1883,7 @@ function showShop(){
       <h3>丸薬（所持 ${RUN.potions.length}/${POT_MAX}）</h3>${idx('pot').map(({it, i}) => `<button class="choice shopRow ${sel === i ? 'on' : ''} ${it.sold ? 'sold' : ''}" data-i="${i}"><span style="font-size:22px">${ic(POTIONS[it.id])}</span> <b>${POTIONS[it.id].name}</b>　${POTIONS[it.id].desc}${priceTag(it)}</button>`).join('')}
       <h3>売る（持っている丸薬を🪙${SELL_PRICE}で引き取り）</h3>${RUN.potions.length ? RUN.potions.map((k, j) => `<button class="choice shopRow ${sellSel === j ? 'on' : ''}" data-s="${j}"><span style="font-size:22px">${ic(POTIONS[k])}</span> <b>${POTIONS[k].name}</b>　${POTIONS[k].desc}<div class="price">🪙+${SELL_PRICE}</div></button>`).join('') : '<p class="danRule">売れる丸薬はない</p>'}
       <h3>削除</h3>${idx('remove').map(({it, i}) => `<button class="choice shopRow ${sel === i ? 'on' : ''} ${it.sold ? 'sold' : ''}" data-i="${i}">✂ <b>カードを1枚削る</b>（呪いもここで削れる。使うたびに25ずつ値上がり）${priceTag(it)}</button>`).join('')}
+      ${deckPeekHTML(RUN.deck)}
       <div style="height:120px"></div>
       <div class="shopBar">${sellSel >= 0 && RUN.potions[sellSel] ? `<span class="sbInfo">${POTIONS[RUN.potions[sellSel]].name}を売る（🪙+${SELL_PRICE}）</span><button class="btn" id="sbSell">売る</button>` : sel < 0 ? '<span class="sbInfo">買う品・売る品をタップしてください</span>' :
         `<span class="sbInfo">${label(its[sel])}（🪙${its[sel].price}）</span><button class="btn" id="sbBuy" ${blocked(its[sel]) ? 'disabled' : ''}>${blocked(its[sel]) || '買う'}</button>`}
@@ -3503,7 +3511,7 @@ function showReward(){
     if (a.remote) {
       let pot = null, potFull = false;
       if (Math.random() < POT_DROP[S.rank]) { const pk = Object.keys(POTIONS)[rnd(Object.keys(POTIONS).length)]; a.potions = a.potions || []; if (a.potions.length < POT_MAX) { a.potions.push(pk); pot = pk; } else potFull = true; }
-      netSendTo(a.remote, {t:'reward', k: ai + 1, opts: cand, pot, potFull}); return `${a.name || JOBS[a.job].name}はカードを選んでいる`; }
+      netSendTo(a.remote, {t:'reward', k: ai + 1, opts: cand, pot, potFull, deck: a.deck}); return `${a.name || JOBS[a.job].name}はカードを選んでいる`; }
     const pick = cand.find(k => CARDS[k].cls === 'sup') || cand[0];
     if (pick && a.deck.length < 30) { a.deck.push(pick); return `${JOBS[a.job].name}は「${CARDS[pick].name}」を加えた`; }
     return `${JOBS[a.job].name}はカードを加えなかった`;
@@ -3527,7 +3535,7 @@ function showReward(){
   const render = () => {
     openOv(`${headBase}${potHTML()}${bagHTML()}
       <h3>報酬：1枚選んでデッキに加える${n === 4 ? '（招き猫で4枚）' : ''}</h3>
-      <div class="cardGrid">${rewardIds.map(id => cardHTML({id}, {pick: rewardSel === id}).replace('class="card', `data-id="${id}" class="card`)).join('')}</div>
+      <div class="cardGrid">${rewardIds.map(id => cardHTML({id}, {pick: rewardSel === id}).replace('class="card', `data-id="${id}" class="card`)).join('')}</div>${deckPeekHTML(RUN.deck)}
       <button class="btn" id="rOk" ${rewardSel ? '' : 'disabled'}>${rewardSel ? CARDS[rewardSel].name + 'を加える' : 'カードを選ぶ'}</button>
       <button class="btn sub" id="rSkip">スキップ（デッキを薄く保つ）</button>`);
     document.querySelectorAll('#ov .card[data-id]').forEach(el => el.onclick = () => { rewardSel = el.dataset.id; render(); });
@@ -3620,6 +3628,16 @@ function showBook(back){
     })() + '<button class="btn sub" id="bBack">戻る</button>');
   document.querySelectorAll('#bookSeg button').forEach(b => b.onclick = () => { bookJob = b.dataset.j; showBook(back); });
   $('#bBack').onclick = back;
+}
+let DECK_PEEK_OPEN = false;
+document.addEventListener('toggle', e => { if (e.target && e.target.classList && e.target.classList.contains('deckPeek')) DECK_PEEK_OPEN = e.target.open; }, true);
+// カードを選ぶ画面に置く「今のデッキを見る」（同じカードはまとめて枚数を出す）
+function deckPeekHTML(deck, noStyle){
+  if (!deck || !deck.length) return '';
+  const cnt = {}; deck.forEach(id => { if (CARDS[id]) cnt[id] = (cnt[id] || 0) + 1; });
+  const ids = Object.keys(cnt).sort((a, b) => (CARDS[a].cost - CARDS[b].cost) || (a < b ? -1 : 1));
+  return `<details class="deckPeek" ${DECK_PEEK_OPEN ? 'open' : ''}><summary>🎴 今のデッキを見る（${deck.length}枚${noStyle ? '' : `・流派：${styleName(styleOf(deck))}`}）</summary>
+    <div class="cardGrid">${ids.map(id => `<div class="dpWrap">${cnt[id] > 1 ? `<span class="dpN">×${cnt[id]}</span>` : ''}${cardHTML({id})}</div>`).join('')}</div></details>`;
 }
 function showDeck(deck, back){
   const sorted = deck.slice().sort();
@@ -4467,6 +4485,7 @@ function clientShop(d){
     <h3>丸薬（所持 ${pots.length}/${d.max}）</h3>${idx('pot').filter(o => POTIONS[o.it.id]).map(({it, i}) => `<button class="choice shopRow ${sel === i ? 'on' : ''} ${it.sold ? 'sold' : ''}" data-i="${i}">${ic(POTIONS[it.id])} <b>${POTIONS[it.id].name}</b>：${POTIONS[it.id].desc}${priceTag(it)}</button>`).join('')}
     <h3>売る（🪙${SELL_PRICE}で引き取り）</h3>${pots.length ? pots.map((k, j) => POTIONS[k] ? `<button class="choice shopRow ${ss === j ? 'on' : ''}" data-s="${j}">${ic(POTIONS[k])} <b>${POTIONS[k].name}</b></button>` : '').join('') : '<p style="font-size:12px;color:var(--mute)">売れる丸薬がない</p>'}
     <h3>削除</h3>${idx('remove').map(({it, i}) => `<button class="choice shopRow ${sel === i ? 'on' : ''} ${it.sold ? 'sold' : ''}" data-i="${i}">✂ <b>カードを1枚削る</b>${priceTag(it)}</button>`).join('')}
+    ${deckPeekHTML(d.deck, true)}
     <div style="height:120px"></div>
     <div class="shopBar">${ss >= 0 && pots[ss] ? `<span class="sbInfo">${POTIONS[pots[ss]].name}を売る（🪙+${SELL_PRICE}）</span><button class="btn" id="csSell">売る</button>`
       : sel < 0 || !its[sel] ? '<span class="sbInfo">品物を選んでください</span>' : `<span class="sbInfo">${label(its[sel])}（🪙${its[sel].price}）</span><button class="btn" id="csBuy" ${blocked(its[sel]) ? 'disabled' : ''}>${blocked(its[sel]) || '買う'}</button>`}
@@ -4531,11 +4550,11 @@ function clientReward(opts, info = {}){
   const draw = () => {
     NET.ovLocal = true;
     openOv(`<h2>あなたの報酬</h2>${potLine}<p style="text-align:center">1枚選んでデッキに加える</p>
-      <div class="cardGrid">${opts.map(id => cardHTML({id}, {pick: sel === id}).replace('class="card', `data-id="${id}" class="card`)).join('')}</div>
+      <div class="cardGrid">${opts.map(id => cardHTML({id}, {pick: sel === id}).replace('class="card', `data-id="${id}" class="card`)).join('')}</div>${deckPeekHTML(info.deck, true)}
       <button class="btn" id="rwOk" ${sel ? '' : 'disabled'}>${sel ? CARDS[sel].name + 'を加える' : 'カードを選ぶ'}</button>
       <button class="btn sub" id="rwSkip">スキップ</button>`);
     NET.ovLocal = false;
-    document.querySelectorAll('#ov .card').forEach(el => el.onclick = () => { sel = el.dataset.id; draw(); });
+    document.querySelectorAll('#ov .card[data-id]').forEach(el => el.onclick = () => { const st = $('#ov').scrollTop; sel = el.dataset.id; draw(); $('#ov').scrollTop = st; });
     const back = clientBack;
     $('#rwOk').onclick = () => { NET.hostConn.send({t:'pick', id:sel}); toast(`${CARDS[sel].name}を加えた`); back(); };
     $('#rwSkip').onclick = back;
