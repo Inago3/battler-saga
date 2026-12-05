@@ -3712,6 +3712,62 @@ function loadPeerJS(){
   if (window.Peer) return Promise.resolve();
   return new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js'; sc.onload = res; sc.onerror = () => rej(new Error('PeerJSを読み込めませんでした')); document.head.appendChild(sc); });
 }
+/* ブラウザ版（GitHub Pages）の通信：スマホ回線どうしは直接つながらないことが多いので、
+   公開の中継サーバー（MQTT・WebSocket）を通してやり取りする。中身は合言葉ごとの小さなゲームの状態だけ */
+const MQTT_URLS = (location.search.match(/[?&]mqtt=([^&]+)/) || [])[1] ? [decodeURIComponent(location.search.match(/[?&]mqtt=([^&]+)/)[1])]
+  : ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
+function mqttConnect(url, clientId, willTopic, willMsg){
+  return new Promise((res, rej) => {
+    let ws; try { ws = new WebSocket(url, ['mqtt']); } catch(e) { return rej(e); }
+    ws.binaryType = 'arraybuffer';
+    const enc = new TextEncoder(), dec = new TextDecoder(), subs = {};
+    let buf = new Uint8Array(0), pingT = null, done = false, pid = 1;
+    const remLen = n => { const o = []; do { let b = n % 128; n = Math.floor(n / 128); if (n > 0) b |= 128; o.push(b); } while (n > 0); return o; };
+    const str = x => { const b = typeof x === 'string' ? enc.encode(x) : x; const o = new Uint8Array(b.length + 2); o[0] = b.length >> 8; o[1] = b.length & 255; o.set(b, 2); return o; };
+    const cat = parts => { const n = parts.reduce((t, p) => t + p.length, 0), o = new Uint8Array(n); let i = 0; parts.forEach(p => { o.set(p, i); i += p.length; }); return o; };
+    const pkt = (h, body) => cat([new Uint8Array([h, ...remLen(body.length)]), body]);
+    const C = { open:false, onclose:null,
+      publish(topic, text){ if (ws.readyState === 1) ws.send(pkt(0x30, cat([str(topic), enc.encode(text)]))); },
+      subscribe(topic, fn){ subs[topic] = fn; const id = pid++; if (ws.readyState === 1) ws.send(pkt(0x82, cat([new Uint8Array([id >> 8, id & 255]), str(topic), new Uint8Array([0])]))); },
+      close(){ try { ws.send(new Uint8Array([0xE0, 0])); ws.close(); } catch(e){} } };
+    const timer = setTimeout(() => { if (!done) { done = true; try { ws.close(); } catch(e){} rej({type:'network', message:'timeout'}); } }, 7000);
+    ws.onopen = () => {
+      const flags = 0x02 | (willTopic ? 0x04 : 0);
+      ws.send(pkt(0x10, cat([str('MQTT'), new Uint8Array([4, flags, 0, 45]), str(clientId), ...(willTopic ? [str(willTopic), str(willMsg)] : [])])));
+    };
+    ws.onmessage = e => {
+      const nb = new Uint8Array(e.data), t = new Uint8Array(buf.length + nb.length); t.set(buf); t.set(nb, buf.length); buf = t;
+      while (buf.length >= 2) {
+        let mul = 1, len = 0, i = 1, b;
+        do { if (i >= buf.length) return; b = buf[i++]; len += (b & 127) * mul; mul *= 128; } while (b & 128);
+        if (buf.length < i + len) return;
+        const type = buf[0] >> 4, qos = (buf[0] >> 1) & 3, body = buf.subarray(i, i + len); buf = buf.slice(i + len);
+        if (type === 2) { clearTimeout(timer); if (!done) { done = true; if (body[1] === 0) { C.open = true; pingT = setInterval(() => { try { ws.send(new Uint8Array([0xC0, 0])); } catch(e){} }, 25000); res(C); } else rej({type:'server-error', message:'refused'}); } }
+        else if (type === 3) { const tl = (body[0] << 8) | body[1], topic = dec.decode(body.subarray(2, 2 + tl)); const off = 2 + tl + (qos ? 2 : 0); const f = subs[topic]; if (f) try { f(dec.decode(body.subarray(off))); } catch(err){} }
+      }
+    };
+    ws.onerror = () => { if (!done) { done = true; clearTimeout(timer); rej({type:'network', message:'ws'}); } };
+    ws.onclose = () => { C.open = false; clearInterval(pingT); if (!done) { done = true; clearTimeout(timer); rej({type:'network', message:'closed'}); } else if (C.onclose) C.onclose(); };
+  });
+}
+/* claude.ai の room と同じ形（join/emit/on/onPeers）で使えるようにする */
+const MQTT_NS = { async join(name){
+  const me = 'm' + rnd(1e9).toString(36) + Date.now().toString(36).slice(-5), base = 'btsg/v1/' + name + '/';
+  let cli = null, err = null;
+  for (const url of MQTT_URLS) { try { cli = await mqttConnect(url, me, base + '_p', JSON.stringify({peer:me, left:true})); break; } catch(e) { err = e; } }
+  if (!cli) throw err || {type:'network'};
+  const hs = {}, ph = [], subbed = {};
+  cli.subscribe(base + '_p', raw => { let m; try { m = JSON.parse(raw); } catch(e) { return; } if (!m || m.peer === me || !m.left) return; ph.forEach(f => f({peers:[], joined:[], updated:[], left:[{peer:m.peer}]})); });
+  return {
+    name, connected: () => cli.open,
+    emit: async (topic, data) => { if (!cli.open) throw {type:'network'}; cli.publish(base + topic, JSON.stringify({peer:me, data})); },
+    on(topic, fn){ (hs[topic] = hs[topic] || []).push(fn);
+      if (!subbed[topic]) { subbed[topic] = true; cli.subscribe(base + topic, raw => { let m; try { m = JSON.parse(raw); } catch(e) { return; } if (!m || m.peer === me) return; (hs[topic] || []).forEach(f => f({topic, data:m.data, peer:m.peer, isMe:false, sameTab:false})); }); }
+      return () => {}; },
+    onPeers(fn){ ph.push(fn); return () => {}; },
+    leave: async () => cli.close()
+  };
+} };
 /* claude.ai の中（アプリ含む）では WebRTC が使えないことがあるので、claude.ai の「room」（同時に開いている人どうしの中継）を使う */
 const ROOM = {ns:null};
 (async () => { try { if (window.claude && claude.use) ROOM.ns = await claude.use('room'); } catch(e) { ROOM.ns = null; } })();
@@ -3728,7 +3784,7 @@ async function unpackMsg(str){
     return JSON.parse(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text()); }
   return JSON.parse(str.slice(1));
 }
-function roomTransport(){
+function roomTransport(ns, lobbyFallback){
   const me = 'u' + rnd(1e9).toString(36) + Date.now().toString(36).slice(-4);
   let seq = 0; const bufs = {}, lastState = {};
   const T = {kind:'room', me, r:null, conns:{}, peerOf:{}};
@@ -3757,7 +3813,7 @@ function roomTransport(){
     deliver(m.from, msg.peer, d);
   }
   // 名前つきの部屋が使えない環境もあるので、使えなければ全員共通の部屋で合言葉を付けてやり取りする
-  async function openRoom(id){ T.code = id.toLowerCase(); try { return await ROOM.ns.join(T.code); } catch(e) { if (e && e.code === 'invalid_argument') throw e; return ROOM.ns; } }
+  async function openRoom(id){ T.code = id.toLowerCase(); try { return await ns.join(T.code); } catch(e) { if (!lobbyFallback || (e && e.code === 'invalid_argument')) throw e; return ns; } }
   const mkConn = (peer, to) => ({peer, handlers:{}, send: d => { send(to, d); }, on(ev, f){ this.handlers[ev] = f; }});
   T.host = async function(id, onConn){
     T.isHost = true; T.r = await openRoom(id);
@@ -3781,7 +3837,8 @@ function roomTransport(){
 }
 /* つなぎ方の違いをここで吸収する：open(id) / connect(id) / send(conn,msg) */
 function makeTransport(){
-  if (!/[?&]net=local/.test(location.search) && ROOM.ns) return roomTransport();
+  if (!/[?&]net=local/.test(location.search) && ROOM.ns) return roomTransport(ROOM.ns, true);
+  if (!/[?&]net=(local|peer)/.test(location.search) && window.WebSocket) return roomTransport(MQTT_NS, false);
   if (/[?&]net=local/.test(location.search) || !('RTCPeerConnection' in window)) {
     // 同じ端末のタブ同士（BroadcastChannel）
     return {
@@ -3869,18 +3926,22 @@ function hostLobby(){
     <h3>集まった人（${ps.length + 1}/4）</h3>
     <div class="netList"><div>👑 ${netEsc(NET.name)}（あなた）：${JOBS[NEXT.job].name}</div>${ps.map(([id, p]) => `<div>${netEsc(p.name)}：${JOBS[p.job] ? JOBS[p.job].name : '？'}</div>`).join('')}</div>
     <h3>あなたの職業</h3><div class="seg" id="nJob">${Object.keys(JOBS).map(j => `<button data-j="${j}" class="${NEXT.job === j ? 'on' : ''}">${JOBS[j].name}</button>`).join('')}</div>
+    <h3>段位（${JOBS[NEXT.job].name}で選べるところまで）</h3><div class="seg danSeg" id="nDan">${DAN.slice(0, 10).map((d, i) => `<button data-d="${i + 1}" class="${(NEXT.dan || 1) === i + 1 ? 'on' : ''}" ${i + 1 > danOf(NEXT.job) ? 'disabled' : ''}>${d}</button>`).join('')}</div>
+    <p class="danRule">【${DAN[(NEXT.dan || 1) - 1]}】${(NEXT.dan || 1) <= 3 ? DAN_RULE[(NEXT.dan || 1) - 1] : DAN_RULE.slice(3, NEXT.dan).join('／')}</p>
     <button class="btn" id="nStart" ${ps.length ? '' : 'disabled'}>${ps.length ? `${ps.length + 1}人で旅立つ` : '仲間を待っています…'}</button>
     <button class="btn sub" id="nClose">部屋を閉じる</button>`);
   NET.ovLocal = false;
   if ($('#nCopy')) $('#nCopy').onclick = () => { try { navigator.clipboard.writeText(invite).then(() => toast('コピーしました')).catch(() => toast('コピーできませんでした')); } catch(e) { toast('コピーできませんでした'); } };
+  NEXT.dan = Math.min(NEXT.dan || 1, danOf(NEXT.job));
   document.querySelectorAll('#nJob button').forEach(b => b.onclick = () => { NEXT.job = b.dataset.j; hostLobby(); netLobbySync(); });
+  document.querySelectorAll('#nDan button').forEach(b => b.onclick = () => { NEXT.dan = +b.dataset.d; hostLobby(); netLobbySync(); });
   $('#nStart').onclick = hostStart;
   $('#nClose').onclick = () => { netBroadcast({t:'bye'}); NET.role = null; NET.started = false; NET.peers = {}; showTitle(); };
   netLobbySync();
 }
 function netLobbySync(){
   const list = [{name:NET.name, job:NEXT.job, host:true}].concat(Object.values(NET.peers).map(p => ({name:p.name, job:p.job})));
-  netBroadcast({t:'lobby', code:NET.code, list});
+  netBroadcast({t:'lobby', code:NET.code, list, dan: NEXT.dan || 1});
 }
 function hostStart(){
   const ps = Object.entries(NET.peers).slice(0, 3);
@@ -4004,7 +4065,7 @@ function clientLobby(list){
   openOv(`<h2>部屋：${netEsc(NET.code)}</h2>
     <div class="netList">${(list || []).map(p => `<div>${p.host ? '👑 ' : ''}${netEsc(p.name)}：${JOBS[p.job] ? JOBS[p.job].name : '？'}</div>`).join('')}</div>
     <h3>あなたの職業</h3><div class="seg" id="nJob">${Object.keys(JOBS).map(j => `<button data-j="${j}" class="${NET.myJob === j ? 'on' : ''}">${JOBS[j].name}</button>`).join('')}</div>
-    <p style="text-align:center">ホストが旅立つのを待っています…</p>
+    <p style="text-align:center">段位：${netEsc(DAN[(NET.lobbyDan || 1) - 1] || '')}（ホストが決めます）<br>ホストが旅立つのを待っています…</p>
     <button class="btn sub" id="nLeave">部屋を出る</button>`);
   NET.ovLocal = false;
   document.querySelectorAll('#nJob button').forEach(b => b.onclick = () => { NET.myJob = b.dataset.j; NET.hostConn.send({t:'job', job:NET.myJob}); clientLobby(list); });
@@ -4035,7 +4096,7 @@ function netPlay(uid){
 function netEnd(){ if (!S || S.over) return; NET.readyTurn = S.turnNo; NET.hostConn.send({t:'end'}); render(); }
 function clientOnMsg(d){
   if (!d || typeof d !== 'object') return;
-  if (d.t === 'lobby') { NET.lobby = d.list; if (!RUN) clientLobby(d.list); return; }
+  if (d.t === 'lobby') { NET.lobby = d.list; NET.lobbyDan = d.dan; if (!RUN) clientLobby(d.list); return; }
   if (d.t === 'start') { NET.me = d.k; NET.started = true; NET.lost = false; toast(d.rejoin ? '元の席に戻りました' : '旅立ち！'); return; }
   if (d.t === 'full') { toast('この部屋は旅の途中で、空いている席がありません'); return; }
   if (d.t === 'bye') { NET.role = null; toast('ホストが部屋を閉じました'); showTitle(); return; }
