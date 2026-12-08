@@ -1300,7 +1300,7 @@ function relicBadges(who = 0){
 }
 /* 丸薬（ポーション）：最大2個。戦闘中にコスト0で使える使い捨て */
 /* 護符・丸薬のアイコン：絵があれば絵、なければ絵文字 */
-const ICON_ART = /*ICON_LIST*/['daruma', 'hachimaki', 'inari', 'kakashi', 'kazaguruma', 'kinchaku', 'maneki', 'onigawara', 'onigiri', 'raijin', 'tabi', 'tengu']/*END_ICON*/;
+const ICON_ART = /*ICON_LIST*/["daruma", "ema", "fudo", "fujin", "hachimaki", "hannya", "houju", "inari", "jizo", "kakashi", "kayaku", "kazaguruma", "kinchaku", "kinso", "kitsuke", "kitsunemen", "koh", "kusanagi", "magatama", "maneki", "mikoshi", "mukade", "onigawara", "onigiri", "onizake", "raijin", "ryujin", "senryo", "shimenawa", "shuten", "tabi", "tengan", "tengu", "tessen", "tetsugan", "torii", "tsuba", "yatagarasu", "yatakagami"]/*END_ICON*/;
 const ic = d => d && d.key && ICON_ART.includes(d.key) ? `<img class="ricon" src="art/icon_${d.key}.webp" alt="${d.name || ''}">` : (d ? d.icon : '');
 const POTIONS = {
   kayaku:  {name:'火薬玉',   icon:'💣', desc:'敵に15ダメージ（敵のブロックで防がれる）'},
@@ -1390,7 +1390,7 @@ function usePotion(i){
 }
 const initDeck = j => Array(5).fill(JOBS[j].basic).concat(['guard','guard','guard','guard','kiai']);
 /* 段位：職業ごとに10段階。1段目は今の難易度、クリアで次の段が開く */
-const GAME_VER = '12/05-8';
+const GAME_VER = '12/08-1';
 const DAN = ['入門','初伝','中伝','奥伝','目録','免許','皆伝','師範','宗家','天下無双'];
 const DAN_RULE = ['敵のHP-20%・攻撃-1（練習）','敵のHP-10%','いつもの難易度','強敵のHP+10%・敵が「大技」を溜め、「背水」になる','雑兵のHP+10%・「仲間を呼ぶ」「鼓舞」する敵','幕の主のHP+10%・攻撃に「弱体化」が付く','開始時の最大HP-5・「双子」の敵（同じターンに倒さないと蘇る）','休息の回復30%→25%・雑兵の攻撃+1','強敵・幕の主の攻撃+1・開始時に呪い「迷い」','開始時の小判0・幕の主のHP+20%・仕掛けが増える'];
 let danMax = load('bs2_dan', {});
@@ -3073,7 +3073,7 @@ async function enemyAct(e, opt = {}){
 /* =========================================================
    描画
    ========================================================= */
-const CARD_ART = /*CARD_ART*/["cleave", "double", "ittou", "kagami", "kessen", "kongo", "kubikari", "meikyo", "musou", "senbon", "shura", "tsurane"]/*END_CARD_ART*/;
+const CARD_ART = /*CARD_ART*/["amaterasu", "ameno", "bakufu", "chihaya", "cleave", "dokuhaki", "dokuhatsu", "double", "fudou", "fukkatsu", "gekirin", "gobou", "hagoromo", "hamaya", "hanten", "hien", "hishigi", "hyakki", "hyoufu", "ittou", "iwato", "iyashi", "jubaku", "jusatsu", "juuni", "kabuto", "kaenfu", "kagami", "kagebari", "kagenui", "kagerou", "kamigakari", "kamikabe", "kamikago", "kamikaze", "kasoku", "kawarimi", "kenshin", "kessen", "ketsuro", "kongo", "kotohogi", "kubikari", "meikyo", "midare", "mizunokokoro", "moudoku", "mugen", "musou", "noroikaeshi", "onryou", "ooharae", "raifu", "rasen", "renbu", "sakura", "senbon", "shikigamitai", "shinbu", "shinpeki", "shippuu", "shiseiju", "shishin", "shura", "taikyoku", "tajuu", "takemikazuchi", "tennyo", "tetsujou", "tsubame", "tsurane", "zetsumei"]/*END_CARD_ART*/;
 function cardHTML(c, o = {}){
   const d = CARDS[c.id], ca = CARD_ART.includes(baseOf(c.id)) ? baseOf(c.id) : null;
   const cls = ['card', d.type, ca ? 'hasArt' : '', ['flash','upper'].includes(d.cls) ? 'flash' : '', d.cls === 'key' ? 'key' : '', d.up ? 'up' : '', o.sel ? 'sel' : '', o.cant ? 'cant' : '', o.pick ? 'pick' : ''].join(' ');
