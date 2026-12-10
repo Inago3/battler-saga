@@ -791,6 +791,45 @@ details.bag .ricon{width:1.4em;height:1.4em}
 #mapBox.pen #memoSvg{pointer-events:auto;touch-action:none;cursor:crosshair}
 #mapBox.pen{outline:2px dashed rgba(232,69,47,.5);outline-offset:4px;border-radius:8px}
 .verInfo{text-align:center;font-size:10px;color:var(--mute);margin-top:4px}
+
+/* ===== 演出強化（12/10） ===== */
+.floater.dmg{font-family:var(--sans);font-weight:900;font-style:italic;-webkit-text-stroke:5px #2B2B2B;paint-order:stroke fill;filter:drop-shadow(0 3px 0 rgba(0,0,0,.35));letter-spacing:-.02em;animation:dmgPop .95s cubic-bezier(.2,.9,.3,1) forwards;transform-origin:50% 80%}
+.floater.dmg.t1{font-size:30px}.floater.dmg.t2{font-size:40px}.floater.dmg.t3{font-size:54px;-webkit-text-stroke:6px #2B2B2B}
+.floater.dmg.t3::after{content:"!";margin-left:2px}
+.floater.dmg.onMe{color:#FF4A3A}
+@keyframes dmgPop{0%{transform:translate(-50%,0) scale(2.4);opacity:0}10%{transform:translate(-50%,-4px) scale(.88);opacity:1}22%{transform:translate(-50%,-10px) scale(1.08);opacity:1}62%{transform:translate(-50%,-28px) scale(1);opacity:1}100%{transform:translate(-50%,-62px) scale(.92);opacity:0}}
+.floater.soft{animation:softUp 1s ease-out forwards}
+@keyframes softUp{0%{transform:translate(-50%,8px) scale(.6);opacity:0}18%{transform:translate(-50%,0) scale(1.1);opacity:1}65%{opacity:1}100%{transform:translate(-50%,-50px) scale(1);opacity:0}}
+.hitSpark{position:absolute;left:50%;top:46%;width:150px;height:150px;margin:-75px 0 0 -75px;pointer-events:none;z-index:6}
+.hitSpark i{position:absolute;left:50%;top:50%;width:150px;height:9px;margin:-4px 0 0 -75px;border-radius:50%;background:linear-gradient(90deg,transparent,#fff 30%,#ffe28a 55%,transparent);transform:rotate(var(--r)) scaleX(0);animation:sparkLine .3s ease-out forwards;filter:drop-shadow(0 0 6px #ffb347)}
+.hitSpark b{position:absolute;inset:30px;border-radius:50%;background:radial-gradient(circle,#fff 0,#ffe7a6 30%,rgba(255,150,60,.55) 52%,transparent 70%);animation:sparkCore .32s ease-out forwards}
+.hitSpark.big b{inset:0;background:radial-gradient(circle,#fff 0,#ffd27a 26%,rgba(232,69,47,.6) 50%,transparent 70%)}
+.hitSpark.me i{background:linear-gradient(90deg,transparent,#fff 30%,#ff7a6a 55%,transparent);filter:drop-shadow(0 0 6px #e8452f)}
+@keyframes sparkLine{0%{transform:rotate(var(--r)) scaleX(0);opacity:1}55%{transform:rotate(var(--r)) scaleX(1.05);opacity:1}100%{transform:rotate(var(--r)) scaleX(1.2);opacity:0}}
+@keyframes sparkCore{0%{transform:scale(.2);opacity:1}100%{transform:scale(1.25);opacity:0}}
+.artImg.hitFlash{animation:hitFlash .16s steps(1) 1}
+@keyframes hitFlash{0%{filter:brightness(3.2) saturate(0)}50%{filter:brightness(1.6) sepia(1) hue-rotate(-30deg) saturate(4)}100%{filter:none}}
+.eSeal.knock{animation:knock .32s cubic-bezier(.2,.9,.3,1)}
+@keyframes knock{0%{transform:none}25%{transform:translateX(14px) rotate(4deg) scale(.96)}60%{transform:translateX(-4px)}100%{transform:none}}
+#field.fShake{animation:fShake .3s}
+@keyframes fShake{20%{transform:translate(-6px,3px)}40%{transform:translate(5px,-4px)}60%{transform:translate(-4px,2px)}80%{transform:translate(2px,-1px)}}
+.dmgVignette{position:absolute;inset:0;pointer-events:none;z-index:30;box-shadow:inset 0 0 60px 18px rgba(200,30,20,.75);animation:vigFade .45s ease-out forwards}
+@keyframes vigFade{0%{opacity:1}100%{opacity:0}}
+.shieldRing{position:absolute;left:50%;top:48%;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;pointer-events:none;z-index:6;border:4px solid #6fa8ff;box-shadow:0 0 18px #6fa8ff,inset 0 0 18px rgba(111,168,255,.6);animation:shieldIn .5s ease-out forwards}
+@keyframes shieldIn{0%{transform:scale(.3);opacity:0}35%{transform:scale(1);opacity:1}100%{transform:scale(1.25);opacity:0}}
+.healMote{position:absolute;bottom:30%;width:10px;height:10px;border-radius:50%;pointer-events:none;z-index:6;background:radial-gradient(circle,#fff,#7ee08a 60%,transparent 70%);animation:healUp .9s ease-out forwards}
+@keyframes healUp{0%{transform:translateY(10px) scale(.4);opacity:0}25%{opacity:1}100%{transform:translateY(-80px) scale(1.2);opacity:0}}
+.eBox.dying .eSeal{animation:inkDie .9s ease-in forwards}
+@keyframes inkDie{0%{filter:brightness(2.5) saturate(0)}20%{filter:brightness(1) grayscale(.6);transform:translateY(-6px) scale(1.04)}100%{filter:grayscale(1) blur(3px);transform:translateY(10px) scale(.9);opacity:.35}}
+.inkSplash{position:absolute;left:50%;top:50%;width:200px;height:200px;margin:-100px 0 0 -100px;pointer-events:none;z-index:7;background:radial-gradient(circle at 50% 50%,rgba(30,25,25,.85) 0,rgba(30,25,25,.7) 22%,transparent 23%),radial-gradient(circle at 22% 30%,rgba(30,25,25,.8) 0 7%,transparent 8%),radial-gradient(circle at 78% 26%,rgba(30,25,25,.8) 0 5%,transparent 6%),radial-gradient(circle at 70% 78%,rgba(30,25,25,.8) 0 8%,transparent 9%),radial-gradient(circle at 28% 74%,rgba(30,25,25,.8) 0 4%,transparent 5%);animation:inkSpl .8s ease-out forwards}
+@keyframes inkSpl{0%{transform:scale(.2) rotate(0);opacity:1}40%{transform:scale(1.1) rotate(20deg);opacity:.9}100%{transform:scale(1.35) rotate(30deg);opacity:0}}
+.flyCard{position:fixed;z-index:200;pointer-events:none;margin:0!important;transform-origin:50% 50%;box-shadow:0 0 0 3px #F2B544,0 0 26px 8px rgba(242,181,68,.8)!important}
+#hand .card.dealIn{animation:dealIn .32s cubic-bezier(.2,.9,.3,1.2) both;animation-delay:calc(var(--d) * 55ms)}
+@keyframes dealIn{0%{transform:translate(-120px,40px) rotate(-25deg) scale(.4);opacity:0}100%{transform:none;opacity:1}}
+.fxBanner.turn{font-size:30px;line-height:44px;top:40%;animation-duration:1s}
+.fxBanner.turn.foe::before{background:linear-gradient(90deg,transparent,rgba(120,20,15,.85) 18%,rgba(120,20,15,.85) 82%,transparent)}
+.fxBanner.turn.mine::before{background:linear-gradient(90deg,transparent,rgba(30,60,130,.85) 18%,rgba(30,60,130,.85) 82%,transparent);border-color:#F2B544}
+@media (prefers-reduced-motion: reduce){.floater.dmg,.hitSpark,.dmgVignette,.inkSplash,#hand .card.dealIn{animation-duration:.01s!important}}
 </style>
 </head>
 <body>
@@ -1390,7 +1429,7 @@ function usePotion(i){
 }
 const initDeck = j => Array(5).fill(JOBS[j].basic).concat(['guard','guard','guard','guard','kiai']);
 /* 段位：職業ごとに10段階。1段目は今の難易度、クリアで次の段が開く */
-const GAME_VER = '12/08-1';
+const GAME_VER = '12/10-1';
 const DAN = ['入門','初伝','中伝','奥伝','目録','免許','皆伝','師範','宗家','天下無双'];
 const DAN_RULE = ['敵のHP-20%・攻撃-1（練習）','敵のHP-10%','いつもの難易度','強敵のHP+10%・敵が「大技」を溜め、「背水」になる','雑兵のHP+10%・「仲間を呼ぶ」「鼓舞」する敵','幕の主のHP+10%・攻撃に「弱体化」が付く','開始時の最大HP-5・「双子」の敵（同じターンに倒さないと蘇る）','休息の回復30%→25%・雑兵の攻撃+1','強敵・幕の主の攻撃+1・開始時に呪い「迷い」','開始時の小判0・幕の主のHP+20%・仕掛けが増える'];
 let danMax = load('bs2_dan', {});
@@ -2526,6 +2565,7 @@ function startTurn(){
   useMember(0);
   S.busy = false; S.ready = {};
   render();
+  if (S.turnNo > 1) fieldBanner('あなたの番', 'turn mine');
   saveBattle();
   if (!memberAlive(0)) { addLog(`${S.party[0].name}は倒れている…仲間に託す`, 'flashTxt'); render(); setTimeout(() => { if (S && !S.over) hostReady(0); }, 700); }
 }
@@ -2945,7 +2985,9 @@ async function playCard(uid){
     resolve(f, pre);
     (CARDS[f].exhaust ? S.exhausted : S.discard).push(inst(f, true));
   } else {
+    const fly = flyCardFx(uid, d, flyTargetFor(d));
     addLog(`${d.name}！`);
+    if (fly) await sleep(fly);
     resolve(c.id, pre);
   }
   S.t.played++; S.allyPick = null; S.pickMode = null;
@@ -2989,6 +3031,7 @@ async function endTurn(){
     if (checkWin()) return;
   }
   useMember(0); render();
+  if (alive().length) { fieldBanner('敵の番', 'turn foe'); if (NET.role === 'host' && NET.started) NET.fx.push({id:'field', banner:'敵の番'}); await sleep(450); }
   // 毒：敵の行動の前に毒の値だけHPを失い、毒が1減る（ブロック無視）
   for (const e of S.Es) {
     if (e.hp <= 0 || !e.poison) continue;
@@ -4394,6 +4437,7 @@ function netPlay(uid){
   const msg = {t:'play', uid, ally:S.allyPick, tgt:S.target};
   NET.hostConn.send(msg); NET.pendPlay = {msg, at: Date.now(), tries: 0};
   se('card', .5);
+  flyCardFx(uid, d, flyTargetFor(d));
   { const i = ME.hand.indexOf(c); if (i >= 0) ME.hand.splice(i, 1); ME.mana = (ME.mana || 0) - d.cost; NET.pendHide = uid; }
   S.allyPick = null; S.pickMode = null; S.sel = null; render();
 }
@@ -4444,7 +4488,8 @@ function clientOnMsg(d){
         if (!pc) NET.pendPlay = null; else { NET.pendPlay.seen = Date.now(); ME.hand.splice(ME.hand.indexOf(pc), 1); ME.mana -= CARDS[pc.id].cost; } }
       if (S.bid !== prevBid || !document.getElementById('en0')) { NET.readyTurn = -1; setupEnemyVisual(); setupParty(); setHeroEmblem(); }
       render();
-      (d.fx || []).forEach(f => { const el = document.getElementById(f.id); if (el) floatAt(el, f.text, f.color); });
+      if (S.turnNo !== NET.lastTurnNo) { if (NET.lastTurnNo != null && S.turnNo > 1 && !S.over) fieldBanner('あなたの番', 'turn mine'); NET.lastTurnNo = S.turnNo; }
+      (d.fx || []).forEach(f => { if (f.banner) return fieldBanner(f.banner, 'turn foe'); const el = document.getElementById(f.id); if (el) floatAt(el, f.text, f.color); });
     }
     NET.lastOv = d.ov; NET.lastBattle = d.battle;
     if (NET.rewardOpen) return;
@@ -4565,6 +4610,91 @@ const memberData = i => (S && i === (S.cur || 0) ? S : S.party[i]);
 
 showTitle();
 if (/[?&]room=[A-Z0-9]{5}/.test(location.search)) setTimeout(showNetMenu, 300);
+
+/* ===== 演出強化（12/10）：ダメージ数字・ヒット・盾・回復・撃破・カードの飛び・配り・手番 ===== */
+const JUICE = {seen: new Set(), bid: null};
+function juiceAt(host, cls, html, ms){ if (!host) return null; const d = document.createElement('div'); d.className = cls; if (html) d.innerHTML = html; host.appendChild(d); setTimeout(() => d.remove(), ms); return d; }
+function juiceHit(host, n, onMe){
+  const big = n >= 15;
+  juiceAt(host, 'hitSpark' + (big ? ' big' : '') + (onMe ? ' me' : ''), [0, 1, 2].map(k => `<i style="--r:${-35 + k * 38 + Math.random() * 20}deg"></i>`).join('') + '<b></b>', 380);
+  const seal = host.querySelector('.eSeal, .emblem');
+  if (seal) { const img = seal.querySelector('.artImg'); if (img) animEl(img, 'hitFlash'); if (!onMe) animEl(seal, 'knock'); }
+  if (onMe) { const f = $('#field'); if (f) juiceAt(f, 'dmgVignette', '', 460); }
+  if (n >= 12) animEl($('#field'), 'fShake');
+  if (n >= 25) quake();
+}
+const _floatAt = floatAt;
+floatAt = function(sel, text, color){
+  const host = typeof sel === 'string' ? $(sel) : sel; if (!host) return;
+  const t = String(text), m = t.match(/^-(\d+)$/), now = Date.now();
+  // 同じ相手に続けて出る数字は少しずつずらして順に出す（連撃が重ならない）
+  if (!host._fqAt || now - host._fqAt > 140) host._fqN = 0; else host._fqN = (host._fqN || 0) + 1;
+  host._fqAt = now; const delay = Math.min(host._fqN, 6) * 120;
+  const go = () => {
+    if (!host.isConnected) return;
+    if (m) {
+      // ネットの記録は元の関数に任せ、見た目は大きく
+      const n = +m[1], onMe = !host.classList.contains('eBox');
+      if (NET.role === 'host' && NET.started) { const idEl = host.id ? host : host.closest('[id]'); if (idEl) { NET.fx.push({id:idEl.id, text:t, color}); netSync(); } }
+      const el = document.createElement('div');
+      el.className = 'floater dmg ' + (n >= 20 ? 't3' : n >= 10 ? 't2' : 't1') + (onMe ? ' onMe' : '');
+      el.textContent = t; el.style.color = onMe ? '#FF4A3A' : n >= 20 ? '#FF8A2F' : n >= 10 ? '#FFD54A' : '#FFF6DC';
+      el.style.left = (42 + (host._fqN % 2 ? 12 : -4) + Math.random() * 8) + '%';
+      el.style.top = (32 - Math.min(host._fqN, 4) * 8) + '%';
+      host.appendChild(el); setTimeout(() => el.remove(), 1000);
+      juiceHit(host, n, onMe);
+      return;
+    }
+    _floatAt(host, text, color);
+    const last = host.lastElementChild; if (last && last.classList.contains('floater')) { last.classList.add('soft'); if (host._fqN) last.style.top = (36 - Math.min(host._fqN, 4) * 9) + '%'; }
+    if (/^盾\+/.test(t)) juiceAt(host, 'shieldRing', '', 520);
+    else if (/^\+\d+$/.test(t)) for (let k = 0; k < 6; k++) { const d = juiceAt(host, 'healMote', '', 950); if (d) { d.style.left = (30 + Math.random() * 40) + '%'; d.style.animationDelay = (k * 70) + 'ms'; } }
+  };
+  delay ? setTimeout(go, delay) : go();
+};
+// 撃破：墨が飛び散って消える
+function juiceDeath(box, boss){
+  box.classList.add('dying'); juiceAt(box, 'inkSplash', '', 850);
+  if (boss) { quake(); animEl($('#field'), 'fShake'); }
+}
+// 手札から相手へカードが飛ぶ
+function flyCardFx(uid, d, target){
+  const el = document.querySelector(`#hand .card[data-uid="${uid}"]`); if (!el || !target) return 0;
+  const a = el.getBoundingClientRect(), b = target.getBoundingClientRect(); if (!a.width || !b.width) return 0;
+  const c = el.cloneNode(true); c.classList.add('flyCard'); c.classList.remove('sel', 'cant', 'dealIn');
+  Object.assign(c.style, {left: a.left + 'px', top: a.top + 'px', width: a.width + 'px', height: a.height + 'px'});
+  document.body.appendChild(c); el.style.visibility = 'hidden';
+  const dx = b.left + b.width / 2 - (a.left + a.width / 2), dy = b.top + b.height / 2 - (a.top + a.height / 2);
+  const atk = d.type === 'atk';
+  try {
+    c.animate([
+      {transform: 'translate(0,0) scale(1) rotate(0)', opacity: 1},
+      {transform: `translate(${dx * .25}px,${dy * .25 - 40}px) scale(1.15) rotate(${atk ? -8 : 4}deg)`, opacity: 1, offset: .3},
+      {transform: `translate(${dx}px,${dy}px) scale(.35) rotate(${atk ? 20 : -10}deg)`, opacity: 0}
+    ], {duration: 300, easing: 'cubic-bezier(.4,0,.6,1)'}).onfinish = () => c.remove();
+  } catch(e){ c.remove(); }
+  setTimeout(() => c.remove(), 600);
+  return 210;
+}
+function flyTargetFor(d){
+  if (d.type === 'atk') { const e = tgt(); const box = e && eBoxOf(e); return box && (box.querySelector('.eSeal') || box); }
+  if (d.ally && S.allyPick != null) return memberEl(S.allyPick);
+  return memberEl(S.me || 0);
+}
+// 描画のたび：新しく来た手札は山札から配る／倒れた敵に撃破演出
+const _render = render;
+render = function(){
+  _render.apply(this, arguments);
+  if (!S) return;
+  try {
+    if (JUICE.bid !== S.bid) { JUICE.bid = S.bid; JUICE.seen = new Set(); JUICE.dead = new Set(); }
+    let k = 0;
+    document.querySelectorAll('#hand .card[data-uid]').forEach(el => { const u = el.dataset.uid; if (!JUICE.seen.has(u)) { JUICE.seen.add(u); if (JUICE.seen.size > 0 && !S.over) { el.classList.add('dealIn'); el.style.setProperty('--d', k++); } } });
+    S.Es.forEach((e, i) => { const box = document.getElementById('en' + i); if (!box) return;
+      if (e.hp <= 0 && !JUICE.dead.has(i)) { JUICE.dead.add(i); juiceDeath(box, S.rank === 'boss'); }
+      if (e.hp > 0 && JUICE.dead.has(i)) { JUICE.dead.delete(i); box.classList.remove('dying'); } });
+  } catch(err){}
+};
 </script>
 <script>
 /* アプリとして置いたときはオフラインでも遊べるようにする（claude.ai上では動かないので何もしない） */
