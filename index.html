@@ -1429,7 +1429,7 @@ function usePotion(i){
 }
 const initDeck = j => Array(5).fill(JOBS[j].basic).concat(['guard','guard','guard','guard','kiai']);
 /* 段位：職業ごとに10段階。1段目は今の難易度、クリアで次の段が開く */
-const GAME_VER = '12/10-1';
+const GAME_VER = '12/11-1';
 const DAN = ['入門','初伝','中伝','奥伝','目録','免許','皆伝','師範','宗家','天下無双'];
 const DAN_RULE = ['敵のHP-20%・攻撃-1（練習）','敵のHP-10%','いつもの難易度','強敵のHP+10%・敵が「大技」を溜め、「背水」になる','雑兵のHP+10%・「仲間を呼ぶ」「鼓舞」する敵','幕の主のHP+10%・攻撃に「弱体化」が付く','開始時の最大HP-5・「双子」の敵（同じターンに倒さないと蘇る）','休息の回復30%→25%・雑兵の攻撃+1','強敵・幕の主の攻撃+1・開始時に呪い「迷い」','開始時の小判0・幕の主のHP+20%・仕掛けが増える'];
 let danMax = load('bs2_dan', {});
@@ -1805,6 +1805,7 @@ function pickEncounter(kind){
   const enc = c[rnd(c.length)]; RUN.last[kind] = enc.join(); return enc;
 }
 function enterNode(r, c){
+  se('step', .45);
   DECK_PEEK_OPEN = false;
   if (RUN) { RUN.restSent = false; RUN.evSent = false; }
   RUN.pos = {r, c}; RUN.path.push(`${r},${c}`); RUN.floorsTotal++;
@@ -2024,6 +2025,7 @@ const EVENTS = [
             {label:'手を合わせて去る（HP+8回復）', run: () => { healRun(8); return {msg:'道祖神に旅の無事を祈った。HP+8'}; }}]},
 ];
 function showEvent(evGiven){
+  se('koto', .5);
   let ev = evGiven;
   if (!ev) {
     let pool = EVENTS.filter(e => !e.rare && !RUN.seenEvents.includes(e.id));
@@ -2565,7 +2567,7 @@ function startTurn(){
   useMember(0);
   S.busy = false; S.ready = {};
   render();
-  if (S.turnNo > 1) fieldBanner('あなたの番', 'turn mine');
+  if (S.turnNo > 1) { fieldBanner('あなたの番', 'turn mine'); se('taiko', .6); }
   saveBattle();
   if (!memberAlive(0)) { addLog(`${S.party[0].name}は倒れている…仲間に託す`, 'flashTxt'); render(); setTimeout(() => { if (S && !S.over) hostReady(0); }, 700); }
 }
@@ -2962,7 +2964,7 @@ async function playCard(uid){
     S.pickMode = S.pickMode === uid ? null : uid; S.sel = S.pickMode; render(); return;
   }
   if (d.unplayable) { toast('このカードは使えない'); return; }
-  if (d.cost > S.mana) { toast('マナが足りない'); return; }
+  if (d.cost > S.mana) { toast('マナが足りない'); se('deny', .5); return; }
   S.busy = true; S.sel = null;
   { const ln = d.line || null;
     if (ln && S.P.combo && S.P.combo.line === ln) S.P.combo.n++; else S.P.combo = ln ? {line: ln, n: 1} : null;
@@ -3031,7 +3033,7 @@ async function endTurn(){
     if (checkWin()) return;
   }
   useMember(0); render();
-  if (alive().length) { fieldBanner('敵の番', 'turn foe'); if (NET.role === 'host' && NET.started) NET.fx.push({id:'field', banner:'敵の番'}); await sleep(450); }
+  if (alive().length) { { fieldBanner('敵の番', 'turn foe'); se('taikoFoe', .6); } if (NET.role === 'host' && NET.started) NET.fx.push({id:'field', banner:'敵の番'}); await sleep(450); }
   // 毒：敵の行動の前に毒の値だけHPを失い、毒が1減る（ブロック無視）
   for (const e of S.Es) {
     if (e.hp <= 0 || !e.poison) continue;
@@ -3275,7 +3277,9 @@ function toast(t, ms){ const el = $('#toast'); el.textContent = t; el.style.disp
 /* ----- 閃き演出 ----- */
 let audioCtx = null;
 /* ---- 効果音（ElevenLabsで作成した音。読み込めないときは合成音） ---- */
-const SND_FILES = ['slash','hit','guard','card','flash','flashbig','win','lose','coin','heal','relic','spell','buff','edie','boss'];
+const SND_FILES = ['slash','hit','guard','card','flash','flashbig','win','lose','coin','heal','relic','spell','buff','edie','boss','deal','tap','taiko','taikoFoe','hitL','hitS','deny','koto','poison','curse','upgrade','step'];
+// 毎回同じに聞こえないよう、音の高さを少し揺らす音
+const SND_VARY = {slash:.06, hit:.06, hitS:.12, hitL:.04, card:.05, deal:.1, tap:.05, coin:.05, guard:.05, step:.08, spell:.04};
 const SND = {on: Object.assign({se:true, bgm:true}, load('bs2_snd', {})), buf:{}, last:{}, started:false};
 function sndInit(){
   try {
@@ -3294,13 +3298,18 @@ function sndUnlock(){
   try { if (audioCtx.state !== 'running') audioCtx.resume().then(bgmApply); } catch(e){}
 }
 ['pointerdown', 'touchend', 'click', 'keydown'].forEach(ev => document.addEventListener(ev, sndUnlock, true));
-function se(k, vol = 0.7){
+// ボタンを押したときの木の音
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.btn, .choice, .shopItem, .jobItem'); if (b && !b.disabled) se('tap', .28, {gap:40}); }, true);
+function se(k, vol = 0.7, opt){
   if (!SND.on.se) return false;
+  if (opt && opt.delay) { setTimeout(() => se(k, vol, Object.assign({}, opt, {delay:0})), opt.delay); return true; }
   if (!audioCtx) { try { const a = new Audio(`sound/${k}.mp3`); a.volume = vol; a.play().catch(() => {}); return true; } catch(e){ return false; } }
   const b = SND.buf[k];
   if (!b) { if (!SND_FILES.includes(k)) return false; try { const now = performance.now(); if (now - (SND.last[k] || 0) < 70) return true; SND.last[k] = now; const a = new Audio(`sound/${k}.mp3`); a.volume = vol; a.play().catch(() => {}); return true; } catch(e){ return false; } }
-  const now = performance.now(); if (now - (SND.last[k] || 0) < 70) return true; SND.last[k] = now;
-  try { const src = audioCtx.createBufferSource(), g = audioCtx.createGain(); g.gain.value = vol; src.buffer = b; src.connect(g).connect(audioCtx.destination); src.start(); return true; } catch(e){ return false; }
+  const now = performance.now(); if (now - (SND.last[k] || 0) < (opt && opt.gap != null ? opt.gap : 70)) return true; SND.last[k] = now;
+  try { const src = audioCtx.createBufferSource(), g = audioCtx.createGain(); g.gain.value = vol; src.buffer = b;
+    const v = SND_VARY[k] || 0; src.playbackRate.value = (opt && opt.rate || 1) * (1 + (Math.random() * 2 - 1) * v);
+    src.connect(g).connect(audioCtx.destination); src.start(); return true; } catch(e){ return false; }
 }
 
 /* ---- BGM（PCのComfyUI・ACE-Step 1.5で作曲） ---- */
@@ -3319,6 +3328,7 @@ function bgmApply(){
     try { const el = new Audio(`bgm/${k}.mp3`); el.loop = true; el.volume = BGM.vol; el.play().catch(() => {}); BGM.src = {stop: () => { el.pause(); el.src = ''; }}; BGM.gain = {gain:{setTargetAtTime: () => { el.volume = 0; }}}; } catch(e){}
   });
 }
+function bgmDuck(ms){ try { if (!BGM.gain || !audioCtx) return; const g = BGM.gain.gain; g.setTargetAtTime(BGM.vol * .25, audioCtx.currentTime, .05); clearTimeout(bgmDuck.t); bgmDuck.t = setTimeout(() => { try { g.setTargetAtTime(BGM.vol, audioCtx.currentTime, .4); } catch(e){} }, ms || 1500); } catch(e){} }
 function bgmToggle(){ SND.on.bgm = !SND.on.bgm; save('bs2_snd', SND.on); sndInit(); bgmApply(); toast(SND.on.bgm ? 'BGM：オン' : 'BGM：オフ'); }
 function sndToggle(){ SND.on.se = !SND.on.se; SND.on.bgm = SND.on.se; save('bs2_snd', SND.on); sndBtnUpd(); sndInit(); bgmApply(); if (SND.on.se) se('card'); toast(SND.on.se ? '音：オン' : '音：オフ'); }
 function sndBtnUpd(){ const b = document.getElementById('sndBtn'); if (b) b.textContent = SND.on.se ? '🔊' : '🔇'; }
@@ -3437,6 +3447,7 @@ function fitBub(bub){
   } catch(e){}
 }
 function showFlash(id, isNew){
+  bgmDuck(2200);
   // 全画面は使わない：閃いたキャラの絵（閃きポーズ）で一時停止 → タップで技が出る
   return new Promise(res => {
     const d = CARDS[id], seal = $('#playerSeal'), area = $('#playerArea');
@@ -3627,7 +3638,7 @@ function showRest(){
   $('#hSmith').onclick = () => {
     const list = RUN.deck.map((id, i) => ({id, i})).filter(o => CARDS[o.id + '+']);
     if (!list.length) return toast('強化できるカードがない');
-    pickCards(list, '強化するカード（長押しで強化後を確認）', o => { RUN.restSent = false; allyRest(); RUN.deck[o.i] = o.id + '+'; toast(`${CARDS[o.id + '+'].name}に強化した`); showMap(); }, showRest, id => id + '+');
+    pickCards(list, '強化するカード（長押しで強化後を確認）', o => { RUN.restSent = false; allyRest(); RUN.deck[o.i] = o.id + '+'; se('upgrade', .6); toast(`${CARDS[o.id + '+'].name}に強化した`); showMap(); }, showRest, id => id + '+');
   };
 }
 function endRun(win){
@@ -4431,7 +4442,7 @@ function netPlay(uid){
   const ME = memberData(S.me), c = ME.hand.find(x => x.uid === uid); if (!c) return;
   const d = CARDS[c.id];
   if (d.unplayable) return toast('このカードは使えない');
-  if (d.cost > ME.mana) return toast('マナが足りない');
+  if (d.cost > ME.mana) { se('deny', .5); return toast('マナが足りない'); }
   if (clientReady()) return toast('ターン終了済みです');
   if (d.ally && aliveMembers().length > 1 && S.allyPick == null) { S.pickMode = S.pickMode === uid ? null : uid; S.sel = S.pickMode; render(); return; }
   const msg = {t:'play', uid, ally:S.allyPick, tgt:S.target};
@@ -4488,8 +4499,8 @@ function clientOnMsg(d){
         if (!pc) NET.pendPlay = null; else { NET.pendPlay.seen = Date.now(); ME.hand.splice(ME.hand.indexOf(pc), 1); ME.mana -= CARDS[pc.id].cost; } }
       if (S.bid !== prevBid || !document.getElementById('en0')) { NET.readyTurn = -1; setupEnemyVisual(); setupParty(); setHeroEmblem(); }
       render();
-      if (S.turnNo !== NET.lastTurnNo) { if (NET.lastTurnNo != null && S.turnNo > 1 && !S.over) fieldBanner('あなたの番', 'turn mine'); NET.lastTurnNo = S.turnNo; }
-      (d.fx || []).forEach(f => { if (f.banner) return fieldBanner(f.banner, 'turn foe'); const el = document.getElementById(f.id); if (el) floatAt(el, f.text, f.color); });
+      if (S.turnNo !== NET.lastTurnNo) { if (NET.lastTurnNo != null && S.turnNo > 1 && !S.over) { fieldBanner('あなたの番', 'turn mine'); se('taiko', .6); } NET.lastTurnNo = S.turnNo; }
+      (d.fx || []).forEach(f => { if (f.banner) { se('taikoFoe', .6); return fieldBanner(f.banner, 'turn foe'); } const el = document.getElementById(f.id); if (el) floatAt(el, f.text, f.color); });
     }
     NET.lastOv = d.ov; NET.lastBattle = d.battle;
     if (NET.rewardOpen) return;
@@ -4555,6 +4566,7 @@ function clientShop(d){
   });
 }
 function clientEvent(d){
+  se('koto', .5);
   clientLocal(`<h2>${netEsc(d.title)}</h2><p style="font-size:14px;line-height:1.9">${d.text}</p><p style="font-size:12px;color:var(--mute)">あなたのHP ${netEsc(d.hp)}　（あなたの分を選べます）</p>
     ${(d.choices || []).map(c => `<button class="choice evC" data-i="${+c.i}">${netEsc(c.label)}</button>`).join('')}`,
     () => document.querySelectorAll('#ov .evC').forEach(b => b.onclick = () => { NET.hostConn.send({t:'evPick', i: +b.dataset.i}); clientLocal('<h2>…</h2><p style="text-align:center">ホストの返事を待っています…</p>'); }));
@@ -4579,7 +4591,7 @@ function clientRest(d){
       const draw = () => clientLocal(`<h2>強化するカード</h2><div class="cardGrid">${list.map(o => cardHTML({id: o.id + '+'}, {pick: sel === o.i}).replace('class="card', `data-x="${o.i}" class="card`)).join('')}</div>
         <button class="btn" id="csOk" ${sel == null ? 'disabled' : ''}>強化する</button><button class="btn sub" id="csBack">戻る</button>`, () => {
           document.querySelectorAll('#ov .card[data-x]').forEach(el => el.onclick = () => { sel = +el.dataset.x; draw(); });
-          $('#csOk').onclick = () => { if (sel == null) return; NET.hostConn.send({t:'restPick', idx: sel}); clientLocal('<h2>…</h2>'); };
+          $('#csOk').onclick = () => { if (sel == null) return; se('upgrade', .6); NET.hostConn.send({t:'restPick', idx: sel}); clientLocal('<h2>…</h2>'); };
           $('#csBack').onclick = () => clientRest(d); });
       draw(); };
   });
@@ -4643,10 +4655,12 @@ floatAt = function(sel, text, color){
       el.style.top = (32 - Math.min(host._fqN, 4) * 8) + '%';
       host.appendChild(el); setTimeout(() => el.remove(), 1000);
       juiceHit(host, n, onMe);
+      if (!onMe) { if (n >= 15) se('hitL', .7, {gap:0}); else if (host._fqN) se('hitS', .55, {gap:40}); }
       return;
     }
     _floatAt(host, text, color);
     const last = host.lastElementChild; if (last && last.classList.contains('floater')) { last.classList.add('soft'); if (host._fqN) last.style.top = (36 - Math.min(host._fqN, 4) * 9) + '%'; }
+    if (/^毒/.test(t)) se('poison', .5); else if (/^呪/.test(t)) se('curse', .45);
     if (/^盾\+/.test(t)) juiceAt(host, 'shieldRing', '', 520);
     else if (/^\+\d+$/.test(t)) for (let k = 0; k < 6; k++) { const d = juiceAt(host, 'healMote', '', 950); if (d) { d.style.left = (30 + Math.random() * 40) + '%'; d.style.animationDelay = (k * 70) + 'ms'; } }
   };
@@ -4689,7 +4703,7 @@ render = function(){
   try {
     if (JUICE.bid !== S.bid) { JUICE.bid = S.bid; JUICE.seen = new Set(); JUICE.dead = new Set(); }
     let k = 0;
-    document.querySelectorAll('#hand .card[data-uid]').forEach(el => { const u = el.dataset.uid; if (!JUICE.seen.has(u)) { JUICE.seen.add(u); if (JUICE.seen.size > 0 && !S.over) { el.classList.add('dealIn'); el.style.setProperty('--d', k++); } } });
+    document.querySelectorAll('#hand .card[data-uid]').forEach(el => { const u = el.dataset.uid; if (!JUICE.seen.has(u)) { JUICE.seen.add(u); if (JUICE.seen.size > 0 && !S.over) { el.classList.add('dealIn'); el.style.setProperty('--d', k); if (k < 8) se('deal', .28, {delay: k * 55 + 1, gap: 0}); k++; } } });
     S.Es.forEach((e, i) => { const box = document.getElementById('en' + i); if (!box) return;
       if (e.hp <= 0 && !JUICE.dead.has(i)) { JUICE.dead.add(i); juiceDeath(box, S.rank === 'boss'); }
       if (e.hp > 0 && JUICE.dead.has(i)) { JUICE.dead.delete(i); box.classList.remove('dying'); } });
