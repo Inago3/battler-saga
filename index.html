@@ -1483,7 +1483,7 @@ function usePotion(i){
 }
 const initDeck = j => Array(5).fill(JOBS[j].basic).concat(['guard','guard','guard','guard','kiai']);
 /* 段位：職業ごとに10段階。1段目は今の難易度、クリアで次の段が開く */
-const GAME_VER = '12/16-3';
+const GAME_VER = '12/16-4';
 const DAN = ['入門','初伝','中伝','奥伝','目録','免許','皆伝','師範','宗家','天下無双'];
 const DAN_RULE = ['敵のHP-20%・攻撃-1（練習）','敵のHP-10%','いつもの難易度','強敵のHP+10%・敵が「大技」を溜め、「背水」になる','雑兵のHP+10%・「仲間を呼ぶ」「鼓舞」する敵','幕の主のHP+10%・攻撃に「弱体化」が付く','開始時の最大HP-5・「双子」の敵（同じターンに倒さないと蘇る）','休息の回復30%→25%・雑兵の攻撃+1','強敵・幕の主の攻撃+1・開始時に呪い「迷い」','開始時の小判0・幕の主のHP+20%・仕掛けが増える'];
 let danMax = load('bs2_dan', {});
@@ -3974,7 +3974,7 @@ const GLOSSARY = [
   ['舞','この戦闘中ずっと、攻撃1回ごとのダメージと、ブロックを得るたびの量が、舞の値だけ増える。'],
   ['加護','自分のターン開始時に、加護1につきHP2回復する（1ターン目は除く）。加護は最大4まで。'],
   ['弱点','敵ごとに弱点（斬・連・毒・呪・式・神）がある。はじめは「？」で、一度突くと見破れて以後ずっと見える。'],
-  ['崩し','弱点を突くたびに敵の崩しゲージ（◆）が減り、0で崩れる。崩れた敵は受けるダメージ×1.5で、次の行動を失う。崩した側は追撃でマナ+1・1枚引く。崩れが解けるとゲージは1つ長くなる。'],
+  ['崩し','弱点を突くたびに敵の崩しゲージ（◆）が減り、0で崩れる。崩れた敵は受けるダメージ×1.5で、次の行動を失う。崩した側は追撃で1枚引く。崩れが解けるとゲージは1つ長くなる。'],
   ['首級','強敵を倒すと得る。持つ数だけ敵の攻撃が強くなる（1つ+10%、最大+50%）。商人に差し出すと1つ40小判、幕の主を倒すと1つ50小判。HP25%以下で戦闘を終えると1つ落とす。'],
   ['窮地','HPが減るほど全員の閃きやすさが上がる（最大×2.5）。狂戦士の流派はHP50%以下でさらに×1.5。'],
   ['神気','祈りでためる力。神懸かり・天照などでまとめて解き放つ。'],
@@ -4019,7 +4019,7 @@ function unitDetailHTML(kind, i){
     if (e.weak) x += row('次の攻撃', '-' + e.weak, 'この敵の次の攻撃のダメージがこの値だけ減る。');
     if (e.poison) x += row('毒', e.poison, GL['毒']);
     if (e.curse) x += row('呪', e.curse, GL['呪']);
-    { const ws = WEAK[e.key] || []; if (ws.length) { brkInit(e); x += row('弱点', ws.map(w => weakSeen(e.key, w) ? WEAK_LABEL[w] : '？').join('・'), `弱点を突くと崩しゲージが減り、0で崩れる（受けるダメージ×1.5・次の行動を失う）。崩した側は追撃でマナ+1・1枚引く。まだ見破っていない弱点は「？」。手がかり：${ws.map(w => weakSeen(e.key, w) ? `${WEAK_LABEL[w]}＝${WEAK_HINT[w]}` : '見た目や性質から推測しよう').join('／')}。崩しゲージ ${e.broken ? 0 : e.brk}/${e.brkMax}`); } }
+    { const ws = WEAK[e.key] || []; if (ws.length) { brkInit(e); x += row('弱点', ws.map(w => weakSeen(e.key, w) ? WEAK_LABEL[w] : '？').join('・'), `弱点を突くと崩しゲージが減り、0で崩れる（受けるダメージ×1.5・次の行動を失う）。崩した側は追撃で1枚引く。まだ見破っていない弱点は「？」。手がかり：${ws.map(w => weakSeen(e.key, w) ? `${WEAK_LABEL[w]}＝${WEAK_HINT[w]}` : '見た目や性質から推測しよう').join('／')}。崩しゲージ ${e.broken ? 0 : e.brk}/${e.brkMax}`); } }
     if (e.atkUp) x += row('攻撃', '+' + e.atkUp, '仲間に鼓舞されて、攻撃のダメージがこの値だけ増えている。');
     if (d.passiveText) x += row('特性', '', d.passiveText);
     if (d.pattern2) x += row(e.phase === 2 ? '第2形態' : '形態変化', '', e.phase === 2 ? '本気を出して、行動が変わっている。' : 'HPが50%を切ると第2形態になり、行動が変わる。');
@@ -4854,7 +4854,7 @@ applyLayout();
 /* ===== 弱点と崩し（12/16） =====
    敵ごとに弱点がある（はじめは「？」。一度突くと見破り、以後ずっと見える）。
    弱点を突くたびに崩しゲージが1減り、0で「崩れ」：その敵は受けるダメージ×1.5、次の行動を失う。
-   崩した側は追撃（マナ+1・1枚引く）。崩れが解けるとゲージは1つ長くなる（無限に崩せないように）。 */
+   崩した側は追撃（1枚引く）。崩れが解けるとゲージは1つ長くなる（無限に崩せないように）。 */
 const WEAK_LABEL = {zan:'斬', ren:'連', doku:'毒', noroi:'呪', shiki:'式', kami:'神'};
 const WEAK_HINT = {zan:'剣士の攻撃', ren:'1枚で何度も当てる攻撃', doku:'毒を与える', noroi:'呪を与える', shiki:'式神を使う', kami:'巫女の攻撃・神気'};
 const WEAK = {yaken:['ren'], shikigami:['noroi'], kooni:['kami'], hinotama:['shiki'], ashigaru:['zan'], nobushi:['doku'], sanzoku:['ren'],
@@ -4882,8 +4882,8 @@ function breakEnemy(e){
   e.broken = true; e.brk = 0;
   const box = eBoxOf(e);
   floatAt(box, '崩れた！', '#F7B500'); fieldBanner('崩し！ 追撃', 'turn mine'); se('hitL', .8, {gap:0}); quake();
-  S.mana += 1; try { drawN(1); } catch(err){}
-  addLog(`${eName(e)}が崩れた！ 受けるダメージ×1.5・次の行動を失う（追撃：マナ+1・1枚引く）`, 'flashTxt');
+  try { drawN(1); } catch(err){}
+  addLog(`${eName(e)}が崩れた！ 受けるダメージ×1.5・次の行動を失う（追撃：1枚引く）`, 'flashTxt');
 }
 { const _rs = resolve; resolve = function(id, pre){
     const d = CARDS[id], tags = weakTags(id);
