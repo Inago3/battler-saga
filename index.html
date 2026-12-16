@@ -880,6 +880,10 @@ body.wide #mapGo{zoom:1.2}
 body.wide #hand .card:hover{transform:translateY(-10px);transition:transform .12s}
 .keyNum{position:absolute;left:3px;bottom:2px;font-size:9px;font-weight:700;color:#6B5F55;display:none}
 body.wide #hand .card .keyNum{display:block}
+.chip.brkC{background:#FFF3D1;border-color:#C99A2E;color:#7A5A12;letter-spacing:.02em}
+.chip.brkC.on{background:#F7B500;color:#2B2B2B;border-color:#2B2B2B;animation:brkPulse .8s ease-in-out infinite alternate}
+@keyframes brkPulse{from{transform:scale(1)}to{transform:scale(1.08)}}
+.chip.shirushiC{background:#3A2A2A;color:#FFD7C2;border-color:#2B2B2B}
 </style>
 </head>
 <body>
@@ -1479,7 +1483,7 @@ function usePotion(i){
 }
 const initDeck = j => Array(5).fill(JOBS[j].basic).concat(['guard','guard','guard','guard','kiai']);
 /* 段位：職業ごとに10段階。1段目は今の難易度、クリアで次の段が開く */
-const GAME_VER = '12/16-2';
+const GAME_VER = '12/16-3';
 const DAN = ['入門','初伝','中伝','奥伝','目録','免許','皆伝','師範','宗家','天下無双'];
 const DAN_RULE = ['敵のHP-20%・攻撃-1（練習）','敵のHP-10%','いつもの難易度','強敵のHP+10%・敵が「大技」を溜め、「背水」になる','雑兵のHP+10%・「仲間を呼ぶ」「鼓舞」する敵','幕の主のHP+10%・攻撃に「弱体化」が付く','開始時の最大HP-5・「双子」の敵（同じターンに倒さないと蘇る）','休息の回復30%→25%・雑兵の攻撃+1','強敵・幕の主の攻撃+1・開始時に呪い「迷い」','開始時の小判0・幕の主のHP+20%・仕掛けが増える'];
 let danMax = load('bs2_dan', {});
@@ -1974,6 +1978,7 @@ function showShop(){
       <h3>丸薬（所持 ${RUN.potions.length}/${POT_MAX}）</h3>${idx('pot').map(({it, i}) => `<button class="choice shopRow ${sel === i ? 'on' : ''} ${it.sold ? 'sold' : ''}" data-i="${i}"><span style="font-size:22px">${ic(POTIONS[it.id])}</span> <b>${POTIONS[it.id].name}</b>　${POTIONS[it.id].desc}${priceTag(it)}</button>`).join('')}
       <h3>売る（持っている丸薬を🪙${SELL_PRICE}で引き取り）</h3>${RUN.potions.length ? RUN.potions.map((k, j) => `<button class="choice shopRow ${sellSel === j ? 'on' : ''}" data-s="${j}"><span style="font-size:22px">${ic(POTIONS[k])}</span> <b>${POTIONS[k].name}</b>　${POTIONS[k].desc}<div class="price">🪙+${SELL_PRICE}</div></button>`).join('') : '<p class="danRule">売れる丸薬はない</p>'}
       <h3>削除</h3>${idx('remove').map(({it, i}) => `<button class="choice shopRow ${sel === i ? 'on' : ''} ${it.sold ? 'sold' : ''}" data-i="${i}">✂ <b>カードを1枚削る</b>（呪いもここで削れる。使うたびに25ずつ値上がり）${priceTag(it)}</button>`).join('')}
+      ${RUN.shirushi ? `<h3>首級</h3><button class="choice shopRow" id="sShirushi">🗡 <b>首級${RUN.shirushi}つを差し出す</b>　1つにつき🪙${SHIRUSHI_GOLD}（計🪙${RUN.shirushi * SHIRUSHI_GOLD}）。持ったまま進めば、幕の主を倒したとき1つ🪙${SHIRUSHI_BOSS}になるが、そのぶん敵も強くなる</button>` : ''}
       ${deckPeekHTML(RUN.deck)}
       <div style="height:120px"></div>
       <div class="shopBar">${sellSel >= 0 && RUN.potions[sellSel] ? `<span class="sbInfo">${POTIONS[RUN.potions[sellSel]].name}を売る（🪙+${SELL_PRICE}）</span><button class="btn" id="sbSell">売る</button>` : sel < 0 ? '<span class="sbInfo">買う品・売る品をタップしてください</span>' :
@@ -1985,6 +1990,7 @@ function showShop(){
     const sb = $('#sbSell');
     if (sb) sb.onclick = () => { const k = RUN.potions.splice(sellSel, 1)[0]; RUN.gold += SELL_PRICE; toast(`${POTIONS[k].name}を売った（🪙+${SELL_PRICE}）`); se('coin'); sellSel = -1; saveRun(); render(); };
     $('#sbLeave').onclick = () => { RUN.shop = null; saveRun(); showMap(); };
+    const shb = $('#sShirushi'); if (shb) shb.onclick = () => { const g = RUN.shirushi * SHIRUSHI_GOLD; RUN.gold += g; RUN.shirushi = 0; se('coin'); toast(`首級を差し出した（🪙+${g}）`); saveRun(); render(); };
     const bb = $('#sbBuy');
     if (bb) bb.onclick = () => {
       const it = its[sel];
@@ -3112,7 +3118,7 @@ async function endTurn(){
   }
   if (!alive().length && !S.over) { render(); checkWin(); return; }
   if (!aliveMembers().length) { S.over = true; RUN.hp = 0; addLog('全員が力尽きた…'); render(); setTimeout(() => endRun(false), 900); return; }
-  S.Es.forEach(e => { if (e.hp > 0) e.step++; });
+  S.Es.forEach(e => { if (e.hp > 0) { if (e.skipStep) e.skipStep = false; else e.step++; } });
   startTurn();
 }
 async function enemyAct(e, opt = {}){
@@ -3140,6 +3146,7 @@ async function enemyAct(e, opt = {}){
     for (let h = 0; h < it.hits; h++) {
       let d = Math.round((it.v + (e.atkUp || 0)) * PARTY_ATK[(S.party ? S.party.length : 1) - 1] * (e.enraged ? 1.5 : 1));
       d += danAtk(S.rank);
+      if (RUN && RUN.shirushi) d = Math.round(d * shirushiMult());
       if (first && e.weak) { d = Math.max(0, d - e.weak); if (opt.last !== false) e.weak = 0; }
       first = false;
       if (S.P.bunshin > 0) { S.P.bunshin--; floatAt(areaEl(), '分身', '#8fb7e6'); addLog('分身が身代わりになった'); render(); await sleep(220); continue; }
@@ -3179,6 +3186,7 @@ function cardHTML(c, o = {}){
     <div class="cname">${d.name}</div><div class="ctype">${sub}</div><div class="cdesc">${d.desc}</div>${c.temp ? '<span class="tmp">閃</span>' : ''}</div>`;
 }
 function intentHTML(e){
+  if (e.broken) return `<span style="color:#B8860B">崩れ：次は動けない</span>`;
   const it = intentOf(e);
   const to = S.party && aliveMembers().length > 1 && it.k === 'atk' ? `<small class="toWho">→全員</small>` : '';
   if (it.k === 'atk') return intentHTML0(e, it) + to;
@@ -3241,6 +3249,9 @@ function render(){
     if (e.poison) ec += `<span class="chip poison">毒 ${e.poison}</span>`;
     if (e.curse) ec += `<span class="chip curseC">呪 ${e.curse}</span>`;
     if (D(e).pattern2) ec += `<span class="chip">${e.phase === 2 ? '第2形態' : 'HP50%で変化'}</span>`;
+    { const ws = WEAK[e.key] || []; if (ws.length && e.hp > 0) { brkInit(e);
+        const lab = ws.map(w => weakSeen(e.key, w) ? WEAK_LABEL[w] : '？').join('・');
+        ec += e.broken ? `<span class="chip brkC on">崩れ！ 被ダメ×1.5</span>` : `<span class="chip brkC">弱 ${lab} ${'◆'.repeat(Math.max(0, e.brk))}${'◇'.repeat(Math.max(0, e.brkMax - e.brk))}</span>`; } }
     if (D(e).passive === 'raimei') ec += `<span class="chip taka">雷鳴：6枚目で6ダメ</span>`;
     if (e.atkUp) ec += `<span class="chip taka">攻+${e.atkUp}</span>`;
     // 仕掛けは、敵が1体なら札で、複数なら名前の横に小さな印で出す（文字がかぶらないように）
@@ -3277,7 +3288,9 @@ function render(){
   if (H.P.guts) pc += `<span class="chip gold">神の加護</span>`;
   if (H.P.barricade) pc += `<span class="chip gold">金剛</span>`;
   if (H.P.shura) pc += `<span class="chip gold">修羅</span>`;
-  if (S.P && S.P.hp < S.P.max && pinchMult() >= 1.15) pc += `<span class="chip taka">💡閃き×${pinchMult().toFixed(1)}</span>`; if (S.P && S.P.combo && S.P.combo.n >= 2) pc += `<span class="chip taka">連携×${S.P.combo.n}</span>`; if (H.nextMana) pc += `<span class="chip">次マナ${H.nextMana > 0 ? '+' : ''}${H.nextMana}</span>`;
+  if (S.P && !S.pinchNotice && S.P.hp > 0 && S.P.hp <= S.P.max * 0.5 && !S.over) { S.pinchNotice = true; setTimeout(() => { fieldBanner(`窮地！ 閃きやすさ×${pinchMult().toFixed(1)}`, 'turn foe'); }, 300); }
+  if (S.P && S.P.hp < S.P.max && pinchMult() >= 1.15) pc += `<span class="chip taka">💡閃き×${pinchMult().toFixed(1)}</span>`;
+  if (RUN && RUN.shirushi) pc += `<span class="chip shirushiC">首級${RUN.shirushi}（敵の攻撃+${Math.round((shirushiMult() - 1) * 100)}%）</span>`; if (S.P && S.P.combo && S.P.combo.n >= 2) pc += `<span class="chip taka">連携×${S.P.combo.n}</span>`; if (H.nextMana) pc += `<span class="chip">次マナ${H.nextMana > 0 ? '+' : ''}${H.nextMana}</span>`;
   if (H.nextDraw) pc += `<span class="chip">次手札${H.nextDraw > 0 ? '+' : ''}${H.nextDraw}</span>`;
   $('#pChips').innerHTML = pc;
   $('#potBar').innerHTML = potBadges(true);
@@ -3546,6 +3559,10 @@ function checkStyleChange(){
    ========================================================= */
 function afterBattle(){
   RUN.battle = null;
+  RUN.shirushi = RUN.shirushi || 0;
+  if (S.rank === 'boss' && RUN.shirushi) { const g = RUN.shirushi * SHIRUSHI_BOSS; RUN.gold = (RUN.gold || 0) + g; (RUN.allies || []).forEach(a => { if (a.remote) a.gold = (a.gold || 0) + g; }); toast(`幕の主を討ち、首級${RUN.shirushi}つが褒美に替わった　🪙+${g}`, 3200); RUN.shirushi = 0; }
+  else if (RUN.shirushi && RUN.hp <= RUN.max * 0.25) { RUN.shirushi--; toast('深手を負い、首級を1つ落とした…', 2600); }
+  if (S.rank === 'strong') { RUN.shirushi++; toast(`首級を得た（${RUN.shirushi}つ）　持つほど敵が強くなる。商人に差し出すか、幕の主を倒せば小判に替わる`, 3600); }
   if (S.rank === 'boss') { if (RUN.act >= ACTS.length) return endRun(true); RUN.bossCleared = true; }
   saveRun();
   if (S.flashed.length) showSettle(); else showReward();
@@ -3956,6 +3973,10 @@ const GLOSSARY = [
   ['呪','呪われた敵は、受けるダメージ1回ごとに呪の値だけ多く受ける（毒は除く）。'],
   ['舞','この戦闘中ずっと、攻撃1回ごとのダメージと、ブロックを得るたびの量が、舞の値だけ増える。'],
   ['加護','自分のターン開始時に、加護1につきHP2回復する（1ターン目は除く）。加護は最大4まで。'],
+  ['弱点','敵ごとに弱点（斬・連・毒・呪・式・神）がある。はじめは「？」で、一度突くと見破れて以後ずっと見える。'],
+  ['崩し','弱点を突くたびに敵の崩しゲージ（◆）が減り、0で崩れる。崩れた敵は受けるダメージ×1.5で、次の行動を失う。崩した側は追撃でマナ+1・1枚引く。崩れが解けるとゲージは1つ長くなる。'],
+  ['首級','強敵を倒すと得る。持つ数だけ敵の攻撃が強くなる（1つ+10%、最大+50%）。商人に差し出すと1つ40小判、幕の主を倒すと1つ50小判。HP25%以下で戦闘を終えると1つ落とす。'],
+  ['窮地','HPが減るほど全員の閃きやすさが上がる（最大×2.5）。狂戦士の流派はHP50%以下でさらに×1.5。'],
   ['神気','祈りでためる力。神懸かり・天照などでまとめて解き放つ。'],
   ['溜め','敵が力を溜めている状態。閃きオーラで閃き率×1.5になり、次の攻撃が強い。'],
 ];
@@ -3998,6 +4019,7 @@ function unitDetailHTML(kind, i){
     if (e.weak) x += row('次の攻撃', '-' + e.weak, 'この敵の次の攻撃のダメージがこの値だけ減る。');
     if (e.poison) x += row('毒', e.poison, GL['毒']);
     if (e.curse) x += row('呪', e.curse, GL['呪']);
+    { const ws = WEAK[e.key] || []; if (ws.length) { brkInit(e); x += row('弱点', ws.map(w => weakSeen(e.key, w) ? WEAK_LABEL[w] : '？').join('・'), `弱点を突くと崩しゲージが減り、0で崩れる（受けるダメージ×1.5・次の行動を失う）。崩した側は追撃でマナ+1・1枚引く。まだ見破っていない弱点は「？」。手がかり：${ws.map(w => weakSeen(e.key, w) ? `${WEAK_LABEL[w]}＝${WEAK_HINT[w]}` : '見た目や性質から推測しよう').join('／')}。崩しゲージ ${e.broken ? 0 : e.brk}/${e.brkMax}`); } }
     if (e.atkUp) x += row('攻撃', '+' + e.atkUp, '仲間に鼓舞されて、攻撃のダメージがこの値だけ増えている。');
     if (d.passiveText) x += row('特性', '', d.passiveText);
     if (d.pattern2) x += row(e.phase === 2 ? '第2形態' : '形態変化', '', e.phase === 2 ? '本気を出して、行動が変わっている。' : 'HPが50%を切ると第2形態になり、行動が変わる。');
@@ -4828,6 +4850,77 @@ document.addEventListener('keydown', e => {
 // 手札に数字キーの番号を出す
 { const _rd = render; render = function(){ _rd.apply(this, arguments); if (HTIP.tgt && !HTIP.tgt.isConnected) hoverTipHide(); if (!document.body.classList.contains('wide')) return; document.querySelectorAll('#hand .card').forEach((c, i) => { if (i < 10 && !c.querySelector('.keyNum')) c.insertAdjacentHTML('beforeend', `<span class="keyNum">${(i + 1) % 10}</span>`); }); }; }
 applyLayout();
+
+/* ===== 弱点と崩し（12/16） =====
+   敵ごとに弱点がある（はじめは「？」。一度突くと見破り、以後ずっと見える）。
+   弱点を突くたびに崩しゲージが1減り、0で「崩れ」：その敵は受けるダメージ×1.5、次の行動を失う。
+   崩した側は追撃（マナ+1・1枚引く）。崩れが解けるとゲージは1つ長くなる（無限に崩せないように）。 */
+const WEAK_LABEL = {zan:'斬', ren:'連', doku:'毒', noroi:'呪', shiki:'式', kami:'神'};
+const WEAK_HINT = {zan:'剣士の攻撃', ren:'1枚で何度も当てる攻撃', doku:'毒を与える', noroi:'呪を与える', shiki:'式神を使う', kami:'巫女の攻撃・神気'};
+const WEAK = {yaken:['ren'], shikigami:['noroi'], kooni:['kami'], hinotama:['shiki'], ashigaru:['zan'], nobushi:['doku'], sanzoku:['ren'],
+  guardian:['noroi'], onmyoji:['zan'], daitengu:['doku','shiki'], souhei:['noroi'], bakegitsune:['kami'], kamaitachi:['shiki'],
+  onimusha:['kami'], yukionna:['zan'], nue:['ren','kami'], gaikotsu:['kami'], ookumo:['zan'], hitotsume:['doku'],
+  akaoni:['noroi'], kyubi:['shiki'], kinashigaru:['ren'], dragon:['noroi','zan']};
+const BRK_BASE = {zako:2, strong:3, boss:4};
+let WEAK_SEEN = (() => { try { return JSON.parse(localStorage.getItem('bs2_weak') || '{}'); } catch(e){ return {}; } })();
+function weakSeen(k, w){ return !!(WEAK_SEEN[k] && WEAK_SEEN[k].includes(w)); }
+function markWeakSeen(k, w){ if (weakSeen(k, w)) return; (WEAK_SEEN[k] = WEAK_SEEN[k] || []).push(w); try { localStorage.setItem('bs2_weak', JSON.stringify(WEAK_SEEN)); } catch(e){} }
+function brkInit(e){ if (e.brkMax == null) { e.brkMax = BRK_BASE[D(e).rank] || 2; e.brk = e.brkMax; } }
+function curMemberJob(){ const a = S && S.cur ? RUN.allies && RUN.allies[S.cur - 1] : null; return a ? a.job : RUN.job; }
+function weakTags(id){
+  const d = CARDS[id]; if (!d) return [];
+  const t = [], desc = d.desc || '', job = jobOf(id) || (BASIC_ATK.includes(baseOf(id)) || d.cls === 'basic' ? curMemberJob() : null);
+  if (d.type === 'atk' && job === 'kenshi') t.push('zan');
+  if (d.type === 'atk' && /×\d|\d回|連撃|乱れ/.test(desc)) t.push('ren');
+  if (/毒/.test(desc) && !/毒を消/.test(desc)) t.push('doku');
+  if (/呪\+|呪を|呪×|呪の/.test(desc)) t.push('noroi');
+  if (/式神/.test(desc)) t.push('shiki');
+  if ((d.type === 'atk' && job === 'miko') || /神気/.test(desc)) t.push('kami');
+  return t;
+}
+function breakEnemy(e){
+  e.broken = true; e.brk = 0;
+  const box = eBoxOf(e);
+  floatAt(box, '崩れた！', '#F7B500'); fieldBanner('崩し！ 追撃', 'turn mine'); se('hitL', .8, {gap:0}); quake();
+  S.mana += 1; try { drawN(1); } catch(err){}
+  addLog(`${eName(e)}が崩れた！ 受けるダメージ×1.5・次の行動を失う（追撃：マナ+1・1枚引く）`, 'flashTxt');
+}
+{ const _rs = resolve; resolve = function(id, pre){
+    const d = CARDS[id], tags = weakTags(id);
+    const aoe = /全体|全員/.test(d.desc || ''), t0 = tgt();
+    const before = S.Es.map(e => ({e, hp:e.hp, curse:e.curse, poison:e.poison}));
+    const r = _rs.apply(this, arguments);
+    if (!tags.length || !S || S.over) return r;
+    const hit = before.filter(o => o.e.hp > 0 && (o.e === t0 || aoe) && (o.e.hp < o.hp || o.e.curse > o.curse || o.e.poison > o.poison || d.type === 'atk'));
+    hit.forEach(({e}) => {
+      const ws = WEAK[e.key] || []; const w = ws.find(x => tags.includes(x)); if (!w || e.broken) return;
+      brkInit(e); const first = !weakSeen(e.key, w); markWeakSeen(e.key, w);
+      e.brk -= 1; floatAt(eBoxOf(e), first ? `弱点「${WEAK_LABEL[w]}」を見破った！` : `弱点！`, '#F7B500');
+      if (e.brk <= 0) breakEnemy(e);
+    });
+    render();
+    return r;
+  };
+}
+// 崩れた敵は受けるダメージ×1.5
+{ const _re = rawEnemy; rawEnemy = function(d, e){ e = e || tgt(); if (e && e.broken && d > 0) d = Math.ceil(d * 1.5); return _re.call(this, d, e); }; }
+// 崩れた敵は次の行動を失う（行動の予告はそのまま次の番へ持ち越す）
+{ const _ea = enemyAct; enemyAct = async function(e, opt = {}){
+    if (e.broken) {
+      if (!opt.again) { addLog(`${eName(e)}は崩れて動けない！`, 'flashTxt'); floatAt(eBoxOf(e), '動けない', '#F7B500'); e.skipStep = true; }
+      if (opt.last !== false) { e.broken = false; e.brkMax += 1; e.brk = e.brkMax; }
+      return;
+    }
+    return _ea.apply(this, arguments);
+  };
+}
+
+/* ===== 首級（しるし）：欲張るほど危ない（12/16） =====
+   強敵を倒すと首級を1つ得る。持っている数だけ敵の攻撃が強くなる（1つにつき+10%、最大+50%）。
+   商人に差し出すと1つにつき40小判、幕の主を倒すと1つにつき50小判に替わる。
+   戦闘をHP25%以下で終えると、首級を1つ落とす。 */
+const SHIRUSHI_GOLD = 40, SHIRUSHI_BOSS = 50;
+const shirushiMult = () => 1 + Math.min(0.5, 0.1 * ((RUN && RUN.shirushi) || 0));
 </script>
 <script>
 /* アプリとして置いたときはオフラインでも遊べるようにする（claude.ai上では動かないので何もしない） */
