@@ -888,6 +888,9 @@ body.wide #hand .card .keyNum{display:block}
 .wbItem{display:flex;gap:8px;align-items:center;background:#FFFBF2;border:1px solid #D9CBB0;border-radius:10px;padding:6px 8px;font-size:13px}
 .wbItem img{width:44px;height:44px;object-fit:contain}.wbItem .wbK{width:44px;text-align:center;font-size:24px}
 .wbItem.unk img{filter:brightness(0) opacity(.35)}
+#shareView{position:fixed;inset:0;z-index:400;background:rgba(20,16,12,.8);display:flex;align-items:center;justify-content:center;padding:16px}
+#shareView .svBox{background:#FFFBF2;border-radius:14px;padding:12px;max-width:420px;width:100%;text-align:center;font-size:13px}
+#shareView img{width:100%;border-radius:8px;display:block;margin-bottom:8px;-webkit-touch-callout:default}
 </style>
 </head>
 <body>
@@ -4970,8 +4973,13 @@ async function shareResult(info){
     if (file && navigator.canShare && navigator.canShare({files:[file]})) { await navigator.share({files:[file], text}); return; }
     if (navigator.share) { await navigator.share({text}); }
   } catch(e) { if (e && e.name === 'AbortError') return; }
-  if (blob) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'battlersaga.png'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000); }
-  try { await navigator.clipboard.writeText(text); toast('画像を保存し、文章をコピーしました'); } catch(e){ toast('画像を保存しました'); }
+  // 共有メニューが使えないときは、画像を大きく出して長押し（右クリック）で保存してもらう
+  try { await navigator.clipboard.writeText(text); } catch(e){}
+  if (blob) {
+    const url = URL.createObjectURL(blob), d = document.createElement('div');
+    d.id = 'shareView'; d.innerHTML = `<div class="svBox"><img src="${url}" alt="戦績"><p>画像を長押し（PCは右クリック）で保存できます。紹介文はコピー済みです。</p><button class="btn sub" id="svClose">閉じる</button></div>`;
+    document.body.appendChild(d); d.querySelector('#svClose').onclick = () => { d.remove(); URL.revokeObjectURL(url); };
+  }
 }
 function weakSeenCount(){ return Object.values(WEAK_SEEN).reduce((n, a) => n + a.length, 0); }
 function weakTotal(){ return Object.values(WEAK).reduce((n, a) => n + a.length, 0); }
