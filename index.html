@@ -832,7 +832,7 @@ details.bag .ricon{width:1.4em;height:1.4em}
 @media (prefers-reduced-motion: reduce){.floater.dmg,.hitSpark,.dmgVignette,.inkSplash,#hand .card.dealIn{animation-duration:.01s!important}}
 
 /* ===== PC向けの横画面（12/16）：1280×720の画面を窓に合わせて拡大縮小 ===== */
-body.wide{display:flex;align-items:center;justify-content:center;background:#1c1714 url(art/bg_title.webp) center/cover no-repeat}
+body.wide{display:flex;align-items:center;justify-content:center;background:#1c1714 url(art/bg_title_wide.webp) center/cover no-repeat}
 body.wide::before{content:"";position:fixed;inset:0;background:rgba(20,16,12,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 body.wide #app{width:1280px;height:720px;max-width:none;margin:0;flex:none;box-shadow:0 0 0 2px #2B2B2B,0 20px 60px rgba(0,0,0,.6);border-radius:6px}
 body.wide #top{padding:10px 18px;font-size:14px;gap:10px}
@@ -884,6 +884,10 @@ body.wide #hand .card .keyNum{display:block}
 .chip.brkC.on{background:#F7B500;color:#2B2B2B;border-color:#2B2B2B;animation:brkPulse .8s ease-in-out infinite alternate}
 @keyframes brkPulse{from{transform:scale(1)}to{transform:scale(1.08)}}
 .chip.shirushiC{background:#3A2A2A;color:#FFD7C2;border-color:#2B2B2B}
+.weakBook{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:8px 0 14px}
+.wbItem{display:flex;gap:8px;align-items:center;background:#FFFBF2;border:1px solid #D9CBB0;border-radius:10px;padding:6px 8px;font-size:13px}
+.wbItem img{width:44px;height:44px;object-fit:contain}.wbItem .wbK{width:44px;text-align:center;font-size:24px}
+.wbItem.unk img{filter:brightness(0) opacity(.35)}
 </style>
 </head>
 <body>
@@ -1042,8 +1046,8 @@ const CARDS = {
   haraegushi:{name:'祓え串',   cost:1, type:'skill', cls:'sup', line:'norito', desc:'手札の呪い・状態異常を消し、1枚につきブロック+5'},
   kiyome:  {name:'清め',       cost:1, type:'def',   cls:'sup', line:'norito', ally:true, desc:'ブロック+6 選んだ味方のHP2回復'},
   kago:    {name:'加護',       cost:1, type:'skill', cls:'sup', line:'norito', desc:'加護+1（毎ターン開始時HP2回復）'},
-  inori:   {name:'祈り',       cost:1, type:'skill', cls:'sup', line:'kamioroshi', desc:'神気+2'},
-  gohei:   {name:'御幣',       cost:1, type:'atk',   cls:'sup', line:'kamioroshi', desc:'5ダメージ 神気+1'},
+  inori:   {name:'祈り',       cost:1, type:'skill', cls:'sup', line:'kamioroshi', desc:'神気+3'},
+  gohei:   {name:'御幣',       cost:1, type:'atk',   cls:'sup', line:'kamioroshi', desc:'6ダメージ 神気+1'},
   yorishiro:{name:'依代',      cost:1, type:'def',   cls:'sup', line:'kamioroshi', desc:'ブロック+6 神気+1'},
   shintaku:{name:'神託',       cost:0, type:'skill', cls:'sup', line:'kamioroshi', desc:'神気+1'},
   renbu:   {name:'連舞',       cost:1, type:'atk',   cls:'flash', job:'miko', from:'kagurasuzu', desc:'4ダメージ×2 舞+1', hint:'同じターンに2枚目以降の神楽鈴を使う'},
@@ -1053,7 +1057,7 @@ const CARDS = {
   chihaya: {name:'千早振る',   cost:2, type:'atk',   cls:'key', line:'kagura', from:'ougi', desc:'舞×5のダメージ', hint:'舞4以上で扇の舞を使う'},
   ooharae: {name:'大祓',       cost:1, type:'skill', cls:'key', line:'norito', from:'haraegushi', ally:true, desc:'選んだ味方のHP12回復 手札と捨て札の呪い・状態異常を全て消す', hint:'HP50%以下で祓え串を使う', exhaust:true},
   kamikago:{name:'神の加護',   cost:1, type:'skill', cls:'key', line:'norito', from:'kago', desc:'加護+2 この戦闘中1度だけ、倒れる攻撃をHP1で耐える', hint:'加護2以上で加護を使う', exhaust:true},
-  kamigakari:{name:'神懸かり', cost:1, type:'atk',   cls:'key', line:'kamioroshi', from:'inori', desc:'神気×3のダメージ 神気を全て使う', hint:'神気6以上で祈りを使う'},
+  kamigakari:{name:'神懸かり', cost:1, type:'atk',   cls:'key', line:'kamioroshi', from:'inori', desc:'神気×4のダメージ 神気を全て使う', hint:'神気6以上で祈りを使う'},
   amaterasu:{name:'天照',      cost:2, type:'atk',   cls:'key', line:'kamioroshi', from:'gohei', desc:'敵全体に神気×2のダメージ 神気を全て使う', hint:'神気8以上で御幣を使う'},
   /* ===== 協力プレイ用（仲間がいるときだけ報酬・商人に出る） ===== */
   kobu:    {name:'鼓舞',       cost:1, type:'skill', cls:'sup', job:'kenshi',  coop:true, desc:'全員に構え+2'},
@@ -1116,7 +1120,7 @@ const CARDS = {
   mizufu:  {name:'水符',       cost:1, type:'def',   cls:'sup', line:'kekkai',  lock:2, desc:'ブロック+6 結界があれば1枚引く'},
   chinju:  {name:'鎮守',       cost:1, type:'def',   cls:'sup', line:'kekkai',  lock:3, desc:'ブロック+4＋結界×3'},
   kitsunebi:{name:'狐火',      cost:1, type:'atk',   cls:'sup', line:'juso',    lock:4, desc:'5ダメージ 敵全体に呪+1'},
-  kodoku:  {name:'蠱毒',       cost:2, type:'skill', cls:'sup', line:'juso',    lock:5, desc:'敵全体に呪+2'},
+  kodoku:  {name:'蠱毒',       cost:1, type:'skill', cls:'sup', line:'juso',    lock:5, desc:'敵全体に呪+2'},
   tsurugimai:{name:'剣の舞',   cost:1, type:'atk',   cls:'sup', line:'kagura',  lock:1, desc:'3ダメージ×(舞+1) 最大5回'},
   tamagushi:{name:'玉串',      cost:1, type:'def',   cls:'sup', line:'kamioroshi', lock:2, desc:'ブロック+5 神気+1'},
   kiyomizu:{name:'浄めの水',   cost:1, type:'skill', cls:'sup', line:'norito',  lock:3, ally:true, desc:'選んだ味方のHP4回復 加護+1'},
@@ -1168,14 +1172,14 @@ const UPG = {
   kobu:'全員に構え+3', kabau:'選んだ味方にブロック+13', enmaku:'全員にブロック+6', kageokuri:{cost:1}, gofuhai:{cost:0}, haken:{cost:0}, gunbu:{cost:0}, iyashimai:'全員のHPを6回復',
   kagurasuzu:'9ダメージ', kaguramai:'舞+1 ブロック+7', ougi:'6ダメージ×2', suzune:'2枚引く 舞3以上なら3枚', hounou:'ブロック+10',
   norito:'選んだ味方のHP7回復 1枚引く', haraegushi:'手札の呪い・状態異常を消し、1枚につきブロック+7 1枚引く', kiyome:'ブロック+8 選んだ味方のHP3回復', kago:{cost:0},
-  inori:'神気+3', gohei:'7ダメージ 神気+1', yorishiro:'ブロック+8 神気+1', shintaku:'神気+2',
+  inori:'神気+4', gohei:'8ダメージ 神気+1', yorishiro:'ブロック+8 神気+1', shintaku:'神気+2',
   renbu:'6ダメージ×2 舞+1', iyashi:'9ダメージ 選んだ味方のHP7回復', shinbu:'8ダメージ×3 舞+1', iwato:{cost:0}, chihaya:'舞×6のダメージ',
   fumikomi:'10ダメージ 1枚引く', kusarigama:'5ダメージ×2 敵の次の攻撃-3', katon:'敵全体に8ダメージ 毒3', mizufu:'ブロック+9 結界があれば1枚引く', kitsunebi:'7ダメージ 敵全体に呪+1', tamagushi:'ブロック+8 神気+1', hamayumi:'16ダメージ 加護があればHP4回復',
   sutemi:'HP-3 14ダメージ', kasumi:'ブロック+10 構え+1', kuruizaki:'HP-2 12ダメージ 昂り+1',
   jouheki:'ブロック+14 反撃+4（戦闘中ずっと）', dokugumo:'4ダメージ×2 毒3', idaten:'マナ+2 1枚引く この戦闘では消える', oborozuki:'ブロック+6＋分身×4',
   kudagitsune:'11ダメージ 式神+1', chinju:'ブロック+6＋結界×4', kodoku:'敵全体に呪+3', tsurugimai:'4ダメージ×(舞+1) 最大5回', kiyomizu:'選んだ味方のHP7回復 加護+1', amakudari:'神気+3 神気5以上なら1枚引く',
   tsubame:'6ダメージ×3', kabuto:'敵のブロックを破棄し26ダメージ', hien:'9ダメージ×4', kenshin:'構え+4 2枚引く', mizunokokoro:'ブロック+構え×3（構えは減らない）', gekirin:'昂りを2倍にして+1', ketsuro:'HP-5 26ダメージ 昂り+1', fudou:'ブロック+16 反撃+7（戦闘中ずっと）', tetsujou:'ブロック+11 敵全員の次の攻撃-5', kagebari:'7ダメージ 毒4', hishigi:'8ダメージ 敵の次の攻撃-4', rasen:'6ダメージ×4 毒6', zetsumei:{cost:0}, dokuhaki:'ブロック+11 敵全員に毒3', shippuu:'5ダメージ×4 1枚引く', kasoku:'ブロック+9 マナ+1', kawarimi:'ブロック+14 分身+1', mugen:'分身+3 1枚引く', hyoufu:'11ダメージ 敵の次の攻撃-5', kaenfu:'16ダメージ 呪+1', shiseiju:'敵全体に12ダメージ 敵全員の次の攻撃-3', shikigamitai:'式神×7のダメージ', kamikabe:'ブロック+式神×7', taikyoku:'ブロック+16 結界+2', hanten:'敵全体に結界×5のダメージ', jubaku:'狙った敵に呪+4 その敵の次の攻撃-呪', noroikaeshi:'ブロック+敵全員の呪の合計×3', kotohogi:'10ダメージ 神気+1', hagoromo:'ブロック+13 舞+1', tennyo:'ブロック+20 舞+2', sakura:'敵全体に舞×4のダメージ', kagerou:'ブロック+舞×5', shinpeki:'ブロック+13 選んだ味方のHP7回復', fukkatsu:'選んだ味方のHP28回復', takemikazuchi:'神気×5のダメージ 神気を半分使う', ameno:'ブロック+神気×4（神気は減らない）',
-  ooharae:'選んだ味方のHP18回復 手札と捨て札の呪い・状態異常を全て消す', kamikago:{cost:0}, kamigakari:'神気×4のダメージ 神気を全て使う', amaterasu:'敵全体に神気×3のダメージ 神気を全て使う',
+  ooharae:'選んだ味方のHP18回復 手札と捨て札の呪い・状態異常を全て消す', kamikago:{cost:0}, kamigakari:'神気×5のダメージ 神気を全て使う', amaterasu:'敵全体に神気×3のダメージ 神気を全て使う',
 };
 for (const id in UPG) {
   const u = UPG[id], b = CARDS[id];
@@ -1317,7 +1321,7 @@ const STYLES = {
   kekkai: {name:'結界師',     passive:'戦闘開始時に結界+1。結界の要（四神結界・破魔矢）の閃き率×1.5', icon:'⛩️'},
   kagura: {name:'舞姫',       passive:'戦闘開始時に舞+1。神楽の要（天岩戸・千早振る）の閃き率×1.5', icon:'🪭'},
   norito: {name:'祝の巫女',   passive:'戦闘開始時に加護+1。祝詞の要（大祓・神の加護）の閃き率×1.5', icon:'🎐'},
-  kamioroshi:{name:'神降ろし', passive:'戦闘開始時に神気+3。神降ろしの要（神懸かり・天照）の閃き率×1.5', icon:'☀️'},
+  kamioroshi:{name:'神降ろし', passive:'戦闘開始時に神気+4。神降ろしの要（神懸かり・天照）の閃き率×1.5', icon:'☀️'},
   juso:    {name:'呪術師',     passive:'戦闘開始時、敵全体に呪+2。呪の要（呪殺・怨霊）の閃き率×1.5', icon:'👁️'},
 };
 /* 護符（レリック）：強敵・宝箱・出来事で通常の護符、ボスで特別な護符 */
@@ -1483,7 +1487,7 @@ function usePotion(i){
 }
 const initDeck = j => Array(5).fill(JOBS[j].basic).concat(['guard','guard','guard','guard','kiai']);
 /* 段位：職業ごとに10段階。1段目は今の難易度、クリアで次の段が開く */
-const GAME_VER = '12/16-4';
+const GAME_VER = '12/17-2';
 const DAN = ['入門','初伝','中伝','奥伝','目録','免許','皆伝','師範','宗家','天下無双'];
 const DAN_RULE = ['敵のHP-20%・攻撃-1（練習）','敵のHP-10%','いつもの難易度','強敵のHP+10%・敵が「大技」を溜め、「背水」になる','雑兵のHP+10%・「仲間を呼ぶ」「鼓舞」する敵','幕の主のHP+10%・攻撃に「弱体化」が付く','開始時の最大HP-5・「双子」の敵（同じターンに倒さないと蘇る）','休息の回復30%→25%・雑兵の攻撃+1','強敵・幕の主の攻撃+1・開始時に呪い「迷い」','開始時の小判0・幕の主のHP+20%・仕掛けが増える'];
 let danMax = load('bs2_dan', {});
@@ -2035,6 +2039,9 @@ const EVENTS = [
   {id:'uchikowashi', title:'打ちこわし', rare:true, text:'米を買い占める悪徳米問屋の蔵の前に、村人たちが鍬を手に集まっている。<br>「お侍さま、一緒に打ちこわしてくだせえ！ 壊した分だけ礼ははずみやす！」',
    choices:[{label:'蔵の米俵の山を打ちこわす（15秒で壊した分だけ小判）', run: () => ({uchikowashi:true})},
             {label:'関わらずに先へ進む（最大HP+5）', run: () => { gainMax(5); return {msg:'騒ぎを避け、腰を落ち着けて英気を養った。最大HP+5'}; }}]},
+  {id:'sukuana', title:'鬼の巣穴', text:'山肌に、ぽっかりと洞穴が口を開けている。奥から金色の光と、獣のうなり声。<br>奥へ進むほど宝は増えるが、中ではHPを回復できない。',
+   choices:[{label:'踏み込む（最大3連戦。宝は持ち帰ってはじめて手に入る）', run: () => { RUN.dungeon = {depth:0, gold:0, pot:0, relic:0}; return {battle:'zako', dungeon:true}; }},
+            {label:'見なかったことにする（HP+5）', run: () => { healRun(5); return {msg:'嫌な気配を避けて、道端でひと息ついた。HP+5'}; }}]},
   {id:'butsuzo', title:'荒れ寺の仏像', text:'苔むした仏像が静かに佇んでいる。手を合わせれば、何かを授かりそうだが…',
    choices:[{label:'祈る（HP-8・護符を授かる）', run: () => { loseRunHp(8); const k = giveRelic(false); return k ? {relic:k} : {msg:'何も起きなかった…'}; }},
             {label:'静かに立ち去る（HP+8回復）', run: () => { healRun(8); return {msg:'寺の静けさに心が休まった。HP+8'}; }}]},
@@ -2095,7 +2102,7 @@ function showEvent(evGiven){
   OV_BG = 'event'; confirmList(`<h2>${ev.title}</h2><p style="font-size:14px;line-height:1.9">${ev.text}</p><p style="font-size:12px;color:var(--mute)">HP ${RUN.hp}/${RUN.max}</p>`,
     ch.map(c => ({label: c.label})), i => eventResult(ch[i].run(), ev), {hint:'どうするか選んでください'});
 }
-const TEAM_EVENTS = ['tsujigiri', 'tobaku', 'uchikowashi'];
+const TEAM_EVENTS = ['tsujigiri', 'tobaku', 'uchikowashi', 'sukuana'];
 const EV_PEND = {};
 function sendRemoteEvents(ev){
   if (NET.role !== 'host' || !NET.started || !RUN.allies) return;
@@ -2405,7 +2412,7 @@ function applyStylePassive(){
   if (S.style === 'kekkai') { S.P.kekkai += 1; addLog('結界師：結界+1'); }
   if (S.style === 'kagura') { S.P.mai += 1; addLog('舞姫：舞+1'); }
   if (S.style === 'norito') { S.P.kago += 1; addLog('祝の巫女：加護+1'); }
-  if (S.style === 'kamioroshi') { S.P.shinki += 3; addLog('神降ろし：神気+3'); }
+  if (S.style === 'kamioroshi') { S.P.shinki += 4; addLog('神降ろし：神気+4'); }
   if (S.style === 'juso') { S.Es.forEach(e => e.curse += 2); addLog('呪術師：敵全体に呪+2'); }
 }
 /* ---- パーティ：今動いている人（S.cur）の手札・山札・状態を S に載せかえて動かす ---- */
@@ -2576,7 +2583,7 @@ function setupEnemyVisual(){
 const ART = /*ART_LIST*/{"ashigaru":["attack","down","guard","hit","idle"],"hero_kensi":["attack","down","flash","guard","hit","idle"],"nobushi":["attack","down","guard","hit","idle"],"daitengu":["attack","down","guard","hit","idle"],"nue":["attack","down","guard","hit","idle"],"dragon":["attack","down","guard","hit","idle"],"akaoni":["attack","down","guard","hit","idle"],"ally_shinobi":["attack","down","flash","guard","hit","idle"],"bakegitsune":["attack","down","guard","hit","idle"],"gaikotsu":["attack","down","guard","hit","idle"],"guardian":["attack","down","guard","hit","idle"],"hinotama":["attack","down","guard","hit","idle"],"hitotsume":["attack","down","guard","hit","idle"],"kamaitachi":["attack","down","guard","hit","idle"],"kooni":["attack","down","guard","hit","idle"],"onimusha":["attack","down","guard","hit","idle"],"onmyoji":["attack","down","guard","hit","idle"],"ookumo":["attack","down","guard","hit","idle"],"sanzoku":["attack","down","guard","hit","idle"],"shikigami":["attack","down","guard","hit","idle"],"souhei":["attack","down","guard","hit","idle"],"yaken":["attack","down","guard","hit","idle"],"yukionna":["attack","down","guard","hit","idle"],"ally_miko":["attack","down","flash","guard","hit","idle"],"ally_onmyo":["attack","down","flash","guard","hit","idle"],"kinashigaru":["down","guard","hit","idle"],"zashiki":["down","guard","hit","idle"],"kyubi":["attack","down","guard","hit","idle"]}/*END_ART*/;
 const JOB_ART = {kenshi:'hero_kensi', shinobi:'ally_shinobi', onmyo:'ally_onmyo', miko:'ally_miko'};
 const BG_ART = /*BG_LIST*/{"1": "bg_act1", "2": "bg_act2", "3": "bg_act3"}/*END_BG*/;
-const OV_ART = /*OVBG_LIST*/{"title": "bg_title", "map": "bg_map", "map1": "bg_map1", "map3": "bg_map3", "uchikowashi": "bg_uchikowashi", "rest": "bg_rest", "shop": "bg_shop", "treasure": "bg_treasure", "event": "bg_event"}/*END_OVBG*/;
+const OV_ART = /*OVBG_LIST*/{"title": "bg_title", "map": "bg_map", "map1": "bg_map1", "map2": "bg_map2", "map3": "bg_map3", "uchikowashi": "bg_uchikowashi", "rest": "bg_rest", "shop": "bg_shop", "treasure": "bg_treasure", "event": "bg_event"}/*END_OVBG*/;
 let OV_BG = null;
 function applyBg(){ const f = $('#field'); if (!f) return; const b = RUN && BG_ART[RUN.act]; f.classList.toggle('hasBg', !!b); f.style.setProperty('--bgimg', b ? `url(art/${b}.webp)` : 'none'); }
 function artSrc(ch, pose){ const a = ART[ch]; if (!a) return null; return 'art/' + ch + '_' + (a.includes(pose) ? pose : 'idle') + '.webp'; }
@@ -2885,8 +2892,8 @@ const FX = {
     if (bad.length) { gainBlock((u ? 7 : 5) * bad.length); addLog(`祓え串：${bad.length}枚を祓った`); } if (u) drawN(1); },
   kiyome:  u => { gainBlock(u ? 8 : 6); healAlly(u ? 3 : 2); },
   kago:    () => { S.P.kago++; },
-  inori:   u => { S.P.shinki += u ? 3 : 2; },
-  gohei:   u => { attack(u ? 7 : 5); S.P.shinki++; },
+  inori:   u => { S.P.shinki += u ? 4 : 3; },
+  gohei:   u => { attack(u ? 8 : 6); S.P.shinki++; },
   yorishiro:u => { gainBlock(u ? 8 : 6); S.P.shinki++; },
   shintaku:u => { S.P.shinki += u ? 2 : 1; },
   renbu:   u => { attack(u ? 6 : 4, 2); S.P.mai++; },
@@ -2897,7 +2904,7 @@ const FX = {
   ooharae: u => { healAlly(u ? 18 : 12); const isBad = c => ['curse','status'].includes(CARDS[c.id].cls);
     const bad = S.hand.filter(isBad).concat(S.discard.filter(isBad)); S.hand = S.hand.filter(c => !isBad(c)); S.discard = S.discard.filter(c => !isBad(c)); S.exhausted.push(...bad); },
   kamikago:() => { S.P.kago += 2; S.P.guts = true; },
-  kamigakari:u => { const v = S.P.shinki * (u ? 4 : 3); S.P.shinki = 0; attack(v, 1, {noKamae:true}); },
+  kamigakari:u => { const v = S.P.shinki * (u ? 5 : 4); S.P.shinki = 0; attack(v, 1, {noKamae:true}); },
   amaterasu:u => { const v = S.P.shinki * (u ? 3 : 2); S.P.shinki = 0; lunge(sealEl()); alive().forEach(e => rawEnemy(v + S.P.taka + S.P.mai, e)); },
   fumikomi:u => { attack(u ? 10 : 7); drawN(1); },
   kusarigama:u => { attack(u ? 5 : 4, 2); tgt() && (tgt().weak += u ? 3 : 2); },
@@ -3727,8 +3734,11 @@ function endRun(win){
     <div class="cardGrid">${runF.map(id => cardHTML({id})).join('') || '<p>なし</p>'}</div>
     ${newB.length ? `<p style="color:var(--shu-deep)">新たに閃き帳に記された技：${newB.map(id => CARDS[id].name).join('、')}</p>` : ''}
     <p>閃き帳：${book.length}/${FLASH_IDS.length}　閃いた技は、閃いた回数だけ次から閃きやすくなる（1回ごとに+25%、最大×2）。</p>
+    <button class="btn" id="eShare">📣 戦績を画像でシェア</button>
     <button class="btn" id="eAgain">もう一度旅立つ（職業・段位を選ぶ）</button>
     <button class="btn sub" id="eTitle">タイトルへ</button>`);
+  { const info = {win, job:j, dan:danLabel(j, lv), where:fl, flashes:runF, weak:weakSeenCount(), book:book.length};
+    $('#eShare').onclick = () => shareResult(info); }
   $('#eAgain').onclick = showJob;
   $('#eTitle').onclick = showTitle;
 }
@@ -3751,6 +3761,11 @@ function showBook(back){
       return `<h3>解放カード ${ls.filter(k => unlocked[k]).length}/${ls.length}</h3>` + ls.map(id => { const d = CARDS[id], ok = !!unlocked[id];
         return `<div class="bookItem">${ok ? cardHTML({id}) : '<div class="unk">🔒</div>'}<div class="txt"><b>${ok ? d.name : '？？？'}</b>　${CLS_LABEL[d.cls]}${d.line ? '・' + LINE_LABEL[d.line] : ''}<br>
           解放条件：${JOBS[bookJob].name}で段位【${DAN[d.lock - 1]}】を踏破${ok ? '（解放済み）' : ''}</div></div>`; }).join('');
+    })() + (() => {
+      const keys = Object.keys(WEAK).filter(k => ENEMIES[k]);
+      return `<h3>弱点図鑑 ${weakSeenCount()}/${weakTotal()}</h3><p style="font-size:12px;color:var(--mute)">戦闘で弱点を突くと記される。斬＝剣士の攻撃、連＝1枚で何度も当てる攻撃、毒、呪、式＝式神、神＝巫女の攻撃・神気</p><div class="weakBook">` +
+        keys.map(k => { const ws = WEAK[k], seenAny = ws.some(w => weakSeen(k, w)); const im = artSrc(k, 'idle');
+          return `<div class="wbItem ${seenAny ? '' : 'unk'}">${im ? `<img src="${im}" alt="">` : `<b class="wbK">${ENEMIES[k].kanji}</b>`}<div><b>${ENEMIES[k].name}</b><br>${ws.map(w => `<span class="chip brkC">${weakSeen(k, w) ? WEAK_LABEL[w] : '？'}</span>`).join('')}</div></div>`; }).join('') + '</div>';
     })() + '<button class="btn sub" id="bBack">戻る</button>');
   document.querySelectorAll('#bookSeg button').forEach(b => b.onclick = () => { bookJob = b.dataset.j; showBook(back); });
   $('#bBack').onclick = back;
@@ -3932,12 +3947,12 @@ const LONG = {
   kagurasuzu:'敵に6ダメージ。巫女の基本攻撃。', kaguramai:'舞+1。ブロック+4（舞が乗る）。', ougi:'4ダメージを2回。舞は1回ごとに乗る。',
   suzune:'コスト0で1枚引く。舞が3以上なら2枚引く。', hounou:'ブロック+7。',
   norito:'HPを5回復し、1枚引く。', haraegushi:'手札の呪い・状態異常のカードを全てこの戦闘から取り除き、1枚につきブロック+5。', kiyome:'ブロック+6。HPを2回復。',
-  kago:'加護+1。自分のターン開始時に、加護1につきHP2回復する。', inori:'神気+2。', gohei:'5ダメージを与え、神気+1。', yorishiro:'ブロック+6。神気+1。', shintaku:'コスト0で神気+1。',
+  kago:'加護+1。自分のターン開始時に、加護1につきHP2回復する。', inori:'神気+3。', gohei:'6ダメージを与え、神気+1。', yorishiro:'ブロック+6。神気+1。', shintaku:'コスト0で神気+1。',
   renbu:'4ダメージを2回。そのあと舞+1。', iyashi:'6ダメージを与え、HPを5回復。', shinbu:'6ダメージを3回。そのあと舞+1。',
   iwato:'今の舞を2倍にする。使うとこの戦闘の間は捨て札に戻らない。', chihaya:'舞×5のダメージ（舞の通常ボーナスも乗る）。構えは乗らない。',
   ooharae:'HPを12回復し、手札と捨て札の呪い・状態異常をこの戦闘から全て取り除く。使うとこの戦闘の間は捨て札に戻らない。',
   kamikago:'加護+2。この戦闘中1度だけ、HPが0になる攻撃を受けてもHP1で耐える。使うとこの戦闘の間は捨て札に戻らない。',
-  kamigakari:'神気×3のダメージを1回。神気は0になる。構えは乗らない。', amaterasu:'生きている敵全員に神気×2のダメージ。神気は0になる。',
+  kamigakari:'神気×4のダメージを1回。神気は0になる。構えは乗らない。', amaterasu:'生きている敵全員に神気×2のダメージ。神気は0になる。',
   kunai:'敵に6ダメージ。忍の基本攻撃。', jufu:'敵に6ダメージ。陰陽師の基本攻撃。',
   dokunuri:'敵に4ダメージを与え、毒3。', fukiya:'コスト0。狙った敵に毒2。', dokugiri:'生きている敵全員に毒3。', kakuremino:'ブロック+6。狙った敵に毒1。',
   shuriken:'コスト0で3ダメージ。手数を稼ぐ。', hayawaza:'コスト0で1枚引く。このターンにすでに3枚以上使っていれば2枚引く。',
@@ -4802,7 +4817,7 @@ function applyLayout(){
 }
 addEventListener('resize', () => { clearTimeout(applyLayout.t); applyLayout.t = setTimeout(applyLayout, 80); });
 // 横長の背景があれば、横画面ではそちらを使う
-const WIDE_BG = /*WIDE_BG*/[]/*END_WIDE*/;
+const WIDE_BG = /*WIDE_BG*/["bg_act1","bg_act2","bg_act3","bg_title","bg_rest","bg_shop","bg_event","bg_treasure","bg_uchikowashi"]/*END_WIDE*/;
 const wideArt = k => (document.body.classList.contains('wide') && WIDE_BG.includes(k)) ? k + '_wide' : k;
 { const _ab = applyBg; applyBg = function(){ _ab.apply(this, arguments); const f = $('#field'); const b = RUN && BG_ART[RUN.act]; if (f && b) f.style.setProperty('--bgimg', `url(art/${wideArt(b)}.webp)`); }; }
 { const _oo = openOv; openOv = function(){ hoverTipHide(); _oo.apply(this, arguments); const o = $('#ov'), k = o.dataset.bg; if (k) o.style.setProperty('--ovbg', `url(art/${wideArt(k)}.webp)`); }; }
@@ -4921,6 +4936,77 @@ function breakEnemy(e){
    戦闘をHP25%以下で終えると、首級を1つ落とす。 */
 const SHIRUSHI_GOLD = 40, SHIRUSHI_BOSS = 50;
 const shirushiMult = () => 1 + Math.min(0.5, 0.1 * ((RUN && RUN.shirushi) || 0));
+
+/* ===== 戦績のシェア（12/17）：結果を1枚の画像にして、共有メニューか保存で出す ===== */
+const SHARE_URL = 'https://inago3.github.io/battler-saga/';
+function loadImg(src){ return new Promise(r => { if (!src) return r(null); const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; }); }
+async function makeShareImage(info){
+  const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  const bg = await loadImg('art/bg_title.webp'), hero = await loadImg(artSrc(JOB_ART[info.job] || 'hero_kensi', info.win ? 'flash' : 'down'));
+  if (bg) { const sc = Math.max(W / bg.width, H / bg.height); g.drawImage(bg, (W - bg.width * sc) / 2, (H - bg.height * sc) / 2, bg.width * sc, bg.height * sc); } else { g.fillStyle = '#F7F1E3'; g.fillRect(0, 0, W, H); }
+  g.fillStyle = 'rgba(247,241,227,.78)'; g.fillRect(0, 0, W, H);
+  const F = '"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif', S2 = '"Hiragino Sans","Yu Gothic","Noto Sans JP",sans-serif';
+  g.textAlign = 'center'; g.fillStyle = '#2B2B2B'; g.font = `700 44px ${S2}`; g.fillText('閃き × デッキ構築', W / 2, 92);
+  g.fillStyle = '#C7341F'; g.font = `900 120px ${F}`; g.fillText('戦人・嵯峨', W / 2, 220);
+  if (hero) { const h = 520, w = hero.width * h / hero.height; g.drawImage(hero, W / 2 - w / 2, 250, w, h); }
+  g.fillStyle = info.win ? '#C7341F' : '#4A4038'; g.font = `900 130px ${F}`; g.fillText(info.win ? '踏 破' : '無 念', W / 2, 890);
+  g.fillStyle = '#2B2B2B'; g.font = `700 46px ${S2}`; g.fillText(`${info.dan}`, W / 2, 965);
+  g.font = `500 40px ${S2}`; g.fillText(info.win ? '断罪の古竜を討ち果たした' : `${info.where}で力尽きた`, W / 2, 1025);
+  g.fillStyle = '#7A5A12'; g.font = `700 38px ${S2}`;
+  g.fillText(`閃いた技 ${info.flashes.length}　見破った弱点 ${info.weak}　閃き帳 ${info.book}/${FLASH_IDS.length}`, W / 2, 1095);
+  g.fillStyle = '#2B2B2B'; g.font = `500 34px ${S2}`;
+  const names = info.flashes.map(id => CARDS[id].name).join('・') || '（閃きなし）';
+  g.fillText(names.length > 26 ? names.slice(0, 25) + '…' : names, W / 2, 1150);
+  g.fillStyle = '#6B5F55'; g.font = `500 30px ${S2}`; g.fillText(SHARE_URL.replace('https://', ''), W / 2, 1290);
+  return new Promise(r => c.toBlob(r, 'image/png'));
+}
+function shareText(info){
+  return `【戦人・嵯峨】${info.dan}で${info.win ? '三幕を踏破！' : `${info.where}で力尽きた…`}\n閃いた技：${info.flashes.map(id => CARDS[id].name).join('、') || 'なし'}\n#バトラーサガ ${SHARE_URL}`;
+}
+async function shareResult(info){
+  const blob = await makeShareImage(info), text = shareText(info);
+  const file = blob && new File([blob], 'battlersaga.png', {type:'image/png'});
+  try {
+    if (file && navigator.canShare && navigator.canShare({files:[file]})) { await navigator.share({files:[file], text}); return; }
+    if (navigator.share) { await navigator.share({text}); }
+  } catch(e) { if (e && e.name === 'AbortError') return; }
+  if (blob) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'battlersaga.png'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000); }
+  try { await navigator.clipboard.writeText(text); toast('画像を保存し、文章をコピーしました'); } catch(e){ toast('画像を保存しました'); }
+}
+function weakSeenCount(){ return Object.values(WEAK_SEEN).reduce((n, a) => n + a.length, 0); }
+function weakTotal(){ return Object.values(WEAK).reduce((n, a) => n + a.length, 0); }
+
+/* ===== イベントダンジョン「鬼の巣穴」（12/17）：進むほど宝が増え、引き返すまで手に入らない ===== */
+const DUNGEON_LOOT = [{gold:40, pot:0, relic:0, text:'小判40'}, {gold:70, pot:1, relic:0, text:'小判70・丸薬1つ'}, {gold:100, pot:0, relic:1, text:'小判100・護符1つ'}];
+function dungeonLootText(d){ return [d.gold ? `小判${d.gold}` : '', d.pot ? `丸薬${d.pot}つ` : '', d.relic ? `護符${d.relic}つ` : ''].filter(Boolean).join('・') || 'まだなし'; }
+function dungeonTake(){
+  const d = RUN.dungeon; RUN.dungeon = null; if (!d) return '';
+  RUN.gold = (RUN.gold || 0) + d.gold; (RUN.allies || []).forEach(a => { if (a.remote) a.gold = (a.gold || 0) + d.gold; });
+  const ks = Object.keys(POTIONS); for (let i = 0; i < d.pot && RUN.potions.length < POT_MAX; i++) RUN.potions.push(ks[rnd(ks.length)]);
+  let html = '';
+  for (let i = 0; i < d.relic; i++) { const k = giveRelic(false, 0); if (k) html += relicGetHTML(k); }
+  se('coin', .7); saveRun();
+  return `<p style="text-align:center">巣穴から宝を持ち帰った！<br><b>${dungeonLootText(d)}</b></p>${html}`;
+}
+function showDungeon(){
+  const d = RUN.dungeon; const L = DUNGEON_LOOT[d.depth];
+  d.gold += L.gold; d.pot += L.pot; d.relic += L.relic; d.depth++; saveRun();
+  if (d.depth >= DUNGEON_LOOT.length) {
+    OV_BG = 'treasure'; openOv(`<h2>巣穴の最奥</h2>${dungeonTake()}<button class="btn" id="dgOk">先へ進む</button>`);
+    $('#dgOk').onclick = () => showMap(); return;
+  }
+  const next = DUNGEON_LOOT[d.depth], nk = d.depth === DUNGEON_LOOT.length - 1 ? '巣穴の主（強敵）' : 'さらに手ごわい魔物';
+  OV_BG = 'event';
+  confirmList(`<h2>鬼の巣穴　${d.depth}層</h2><p style="text-align:center">手に入れた宝：<b>${dungeonLootText(d)}</b><br><small>持ち帰るまでは自分のものではない</small></p>
+    <p style="text-align:center">HP ${RUN.hp}/${RUN.max}　奥には${nk}が待つ。勝てば宝に<b>${next.text}</b>が加わる。</p>`,
+    [{label:`さらに奥へ（${nk}と戦う）`}, {label:'宝を持って引き返す'}],
+    i => {
+      if (i === 0) { const kind = d.depth === DUNGEON_LOOT.length - 1 ? 'strong' : 'zako'; startBattle(pickEncounter(kind), kind); return; }
+      OV_BG = 'treasure'; openOv(`<h2>引き返した</h2>${dungeonTake()}<button class="btn" id="dgOk">先へ進む</button>`);
+      $('#dgOk').onclick = () => showMap();
+    }, {hint:'進むか、引き返すか'});
+}
+{ const _nf = nextFloor; nextFloor = function(){ if (RUN && RUN.dungeon) return showDungeon(); return _nf.apply(this, arguments); }; }
 </script>
 <script>
 /* アプリとして置いたときはオフラインでも遊べるようにする（claude.ai上では動かないので何もしない） */
