@@ -830,6 +830,56 @@ details.bag .ricon{width:1.4em;height:1.4em}
 .fxBanner.turn.foe::before{background:linear-gradient(90deg,transparent,rgba(120,20,15,.85) 18%,rgba(120,20,15,.85) 82%,transparent)}
 .fxBanner.turn.mine::before{background:linear-gradient(90deg,transparent,rgba(30,60,130,.85) 18%,rgba(30,60,130,.85) 82%,transparent);border-color:#F2B544}
 @media (prefers-reduced-motion: reduce){.floater.dmg,.hitSpark,.dmgVignette,.inkSplash,#hand .card.dealIn{animation-duration:.01s!important}}
+
+/* ===== PC向けの横画面（12/16）：1280×720の画面を窓に合わせて拡大縮小 ===== */
+body.wide{display:flex;align-items:center;justify-content:center;background:#1c1714 url(art/bg_title.webp) center/cover no-repeat}
+body.wide::before{content:"";position:fixed;inset:0;background:rgba(20,16,12,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+body.wide #app{width:1280px;height:720px;max-width:none;margin:0;flex:none;box-shadow:0 0 0 2px #2B2B2B,0 20px 60px rgba(0,0,0,.6);border-radius:6px}
+body.wide #top{padding:10px 18px;font-size:14px;gap:10px}
+body.wide #top .gname{display:inline}
+body.wide #top .pill,body.wide #top button.pill{font-size:14px;padding:6px 14px}
+body.wide #relicTop{max-width:420px}
+body.wide #field.hasBg{background-position:center 30%}
+body.wide #enemyArea{left:3%;width:62%;--es:1 !important}
+body.wide #enemyArea .eBox{width:32%;transform:none !important;padding:4px}
+body.wide #enemyArea.e1 .eBox{width:40%;left:24%;top:51%;transform:translateY(-50%) !important}
+body.wide #enemyArea.e1 .eSeal{width:180px;height:180px}body.wide #enemyArea.e1 .eSeal.boss{width:190px;height:190px}
+body.wide #enemyArea.e2 .eBox{width:40%}body.wide #enemyArea.e2 .eSeal{width:160px;height:160px}
+body.wide #enemyArea.e2 #en0{left:4%;top:12%}body.wide #enemyArea.e2 #en1{left:50%;top:6%}
+body.wide #enemyArea.e3 .eSeal{width:130px;height:130px}
+body.wide #enemyArea.e3 #en0{left:0;top:14%}body.wide #enemyArea.e3 #en1{left:33%;top:4%}body.wide #enemyArea.e3 #en2{left:66%;top:14%}
+body.wide #enemyArea .eBox .name{font-size:16px}body.wide #enemyArea .eBox .intent{font-size:15px}
+body.wide #enemyArea .chip{font-size:13px}
+body.wide #party{right:2%;width:30%}
+body.wide #party.n1 .pm.p0{width:220px;right:10%;top:58%;transform:translateY(-50%)}
+body.wide #party.n1 .emblem{width:172px;height:172px}
+body.wide #party .pmName{font-size:16px}body.wide #party .pmHp{font-size:14px}body.wide #party .chip{font-size:13px}
+body.wide #potBar{transform:scale(1.25);transform-origin:left bottom}
+body.wide #logLine{padding:7px 18px;font-size:14px}
+body.wide #infoBar{font-size:14px}
+body.wide #handRow{padding:10px 30px 12px;gap:16px;justify-content:center}
+body.wide #hand{flex:0 1 1000px;justify-content:center;gap:10px;min-height:0}
+body.wide #hand .card{zoom:1.24;flex:0 1 86px}
+body.wide #sideCol{width:96px;gap:8px}
+body.wide #mana{height:64px;font-size:18px}
+body.wide #endBtn{width:96px !important;height:92px !important;font-size:17px !important}
+body.wide #logPanel{left:15%;right:15%;font-size:15px}
+body.wide #ov{padding-left:calc(50% - 470px);padding-right:calc(50% - 470px)}
+body.wide #ov h2{font-size:34px}
+body.wide #ov p{font-size:15px}
+body.wide #ov h3{font-size:16px}
+body.wide .cardGrid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px}
+body.wide .cardGrid .card{zoom:1.3}
+body.wide .deckPeek .cardGrid{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}
+body.wide .deckPeek .cardGrid .card{zoom:1}
+body.wide #detail .box{max-width:560px;font-size:15px}
+body.wide #mapGo{zoom:1.2}
+/* マウスを乗せたときの説明 */
+#hoverTip{position:fixed;z-index:300;pointer-events:none;max-width:300px;background:#FFFBF2;color:#2B2B2B;border:2px solid #2B2B2B;border-radius:10px;padding:8px 12px;font-size:14px;line-height:1.55;box-shadow:0 6px 18px rgba(0,0,0,.35);display:none}
+#hoverTip b{font-size:15px}#hoverTip .htSub{font-size:12px;color:#6B5F55}#hoverTip .htKey{display:inline-block;margin-top:4px;font-size:11px;color:#6B5F55}
+body.wide #hand .card:hover{transform:translateY(-10px);transition:transform .12s}
+.keyNum{position:absolute;left:3px;bottom:2px;font-size:9px;font-weight:700;color:#6B5F55;display:none}
+body.wide #hand .card .keyNum{display:block}
 </style>
 </head>
 <body>
@@ -965,8 +1015,8 @@ const CARDS = {
   gohou:   {name:'護法',       cost:1, type:'def',   cls:'sup', line:'kekkai', desc:'ブロック+8'},
   harai:   {name:'祓い',       cost:1, type:'def',   cls:'sup', line:'kekkai', desc:'ブロック+4 1枚引く'},
   jin:     {name:'陣',         cost:1, type:'skill', cls:'sup', line:'kekkai', desc:'次のターン開始時にブロック+8'},
-  juso:    {name:'呪詛',       cost:1, type:'skill', cls:'sup', line:'juso', desc:'狙った敵に呪+2'},
-  tatari:  {name:'祟り',       cost:1, type:'atk',   cls:'sup', line:'juso', desc:'5ダメージ 呪+1'},
+  juso:    {name:'呪詛',       cost:1, type:'skill', cls:'sup', line:'juso', desc:'狙った敵に呪+3'},
+  tatari:  {name:'祟り',       cost:1, type:'atk',   cls:'sup', line:'juso', desc:'6ダメージ 呪+1'},
   ushi:    {name:'丑の刻参り', cost:0, type:'skill', cls:'sup', line:'juso', desc:'HP-3 狙った敵に呪+2'},
   kotodama:{name:'言霊',       cost:1, type:'skill', cls:'sup', line:'juso', desc:'呪のある敵全員に呪+1 1枚引く'},
   bakufu:  {name:'爆符',       cost:1, type:'atk',   cls:'flash', job:'onmyo', from:'jufu', desc:'敵全体に7ダメージ', hint:'敵が2体以上いるときに呪符を使う'},
@@ -1080,7 +1130,7 @@ const JOBS = {
            desc:'構え・昂り・反撃の3系統。斬撃から多彩な剣技を閃く。'},
   shinobi:{name:'忍',   novice:'見習い忍',   seal:'忍', color:['#1E50A2','#5B83C9','#163C7A'], hp:52, basic:'kunai',
            desc:'毒・手数・分身の3系統。HPは低いが、軽いカードを連ねて戦う。'},
-  onmyo:  {name:'陰陽師', novice:'見習い陰陽師', seal:'符', color:['#2F6B55','#5E9A82','#1E4A3A'], hp:55, basic:'jufu',
+  onmyo:  {name:'陰陽師', novice:'見習い陰陽師', seal:'符', color:['#2F6B55','#5E9A82','#1E4A3A'], hp:60, basic:'jufu',
            desc:'式神・結界・呪の3系統。じわじわと場を支配して戦う。'},
   miko:   {name:'巫女', novice:'見習い巫女', seal:'巫', color:['#C2557F','#DE8BAE','#8E3A5C'], hp:56, basic:'kagurasuzu',
            desc:'舞・祝詞・神降ろしの3系統。回復と強化で粘り強く戦う（マルチでは味方を支える役の予定）。'},
@@ -1108,7 +1158,7 @@ const UPG = {
   midare:'4ダメージ×このターン使った枚数', kamikaze:{cost:0}, tajuu:'分身+4', kagenui:'分身×8ダメージ（分身は減らない）',
   jufu:'9ダメージ', shoukan:{cost:0}, kamihei:'ブロック+9 式神+1', shieki:{cost:0}, kamifubuki:'6ダメージ＋式神×2',
   kekkaifu:'ブロック+5 結界+1', gohou:'ブロック+11', harai:'ブロック+6 1枚引く', jin:'次のターン開始時にブロック+11',
-  juso:'狙った敵に呪+3', tatari:'7ダメージ 呪+1', ushi:'HP-3 狙った敵に呪+3', kotodama:'呪のある敵全員に呪+1 2枚引く',
+  juso:'狙った敵に呪+4', tatari:'8ダメージ 呪+1', ushi:'HP-3 狙った敵に呪+3', kotodama:'呪のある敵全員に呪+1 2枚引く',
   bakufu:'敵全体に10ダメージ', raifu:'14ダメージ 敵の次の攻撃-4', gobou:'敵全体に17ダメージ', juuni:'式神+4', hyakki:{cost:0},
   shishin:'ブロック+10 結界+3', hamaya:'結界×10のダメージ', jusatsu:'狙った敵の呪×6のダメージ', onryou:{cost:0},
   kobu:'全員に構え+3', kabau:'選んだ味方にブロック+13', enmaku:'全員にブロック+6', kageokuri:{cost:1}, gofuhai:{cost:0}, haken:{cost:0}, gunbu:{cost:0}, iyashimai:'全員のHPを6回復',
@@ -1226,7 +1276,7 @@ const ENEMIES = {
   nobushi:   {name:'野武士',     kanji:'武', hp:36, rank:'zako',   pattern:[A(9,'斬りかかり'), A(4,'二連撃',2), C('気合い溜め'), A(14,'大上段',1,true)]},
   sanzoku:   {name:'山賊',       kanji:'賊', hp:34, rank:'zako',   pattern:[A(10,'棍棒'), B(5,'威嚇'), A(10,'棍棒')]},
   guardian:  {name:'鉄甲のガーディアン', kanji:'鉄', hp:85, rank:'strong', pattern:[B(12,'鉄壁'), A(12,'強打'), C('力溜め'), A(22,'渾身の一撃',1,true)]},
-  onmyoji:   {name:'陰陽師',     kanji:'陰', hp:70, rank:'strong', pattern:[A(8,'狐火',2), B(15,'結界'), C('詠唱'), A(26,'業火',1,true)]},
+  onmyoji:   {name:'陰陽師',     kanji:'陰', hp:70, rank:'strong', pattern:[A(8,'狐火',2), B(15,'結界'), C('詠唱'), A(22,'業火',1,true)]},
   daitengu:  {name:'大天狗',     kanji:'天', hp:150, rank:'boss',  pattern:[A(6,'羽ばたき',3), C('神通力'), A(24,'天狗風',1,true), B(14,'隠れ蓑')]},
   // 第二幕　山寺
   souhei:    {name:'僧兵',       kanji:'僧', hp:48, rank:'zako',   pattern:[A(12,'薙刀'), B(10,'読経'), A(12,'薙刀')]},
@@ -1264,7 +1314,7 @@ const STYLES = {
   kagura: {name:'舞姫',       passive:'戦闘開始時に舞+1。神楽の要（天岩戸・千早振る）の閃き率×1.5', icon:'🪭'},
   norito: {name:'祝の巫女',   passive:'戦闘開始時に加護+1。祝詞の要（大祓・神の加護）の閃き率×1.5', icon:'🎐'},
   kamioroshi:{name:'神降ろし', passive:'戦闘開始時に神気+3。神降ろしの要（神懸かり・天照）の閃き率×1.5', icon:'☀️'},
-  juso:    {name:'呪術師',     passive:'戦闘開始時、敵全体に呪+1。呪の要（呪殺・怨霊）の閃き率×1.5', icon:'👁️'},
+  juso:    {name:'呪術師',     passive:'戦闘開始時、敵全体に呪+2。呪の要（呪殺・怨霊）の閃き率×1.5', icon:'👁️'},
 };
 /* 護符（レリック）：強敵・宝箱・出来事で通常の護符、ボスで特別な護符 */
 /* 護符：並（よく出る）・上・極（まれ）の3段。どれも1ランに1つずつで、取り尽くしたら小判に替わる */
@@ -1429,7 +1479,7 @@ function usePotion(i){
 }
 const initDeck = j => Array(5).fill(JOBS[j].basic).concat(['guard','guard','guard','guard','kiai']);
 /* 段位：職業ごとに10段階。1段目は今の難易度、クリアで次の段が開く */
-const GAME_VER = '12/11-2';
+const GAME_VER = '12/16-2';
 const DAN = ['入門','初伝','中伝','奥伝','目録','免許','皆伝','師範','宗家','天下無双'];
 const DAN_RULE = ['敵のHP-20%・攻撃-1（練習）','敵のHP-10%','いつもの難易度','強敵のHP+10%・敵が「大技」を溜め、「背水」になる','雑兵のHP+10%・「仲間を呼ぶ」「鼓舞」する敵','幕の主のHP+10%・攻撃に「弱体化」が付く','開始時の最大HP-5・「双子」の敵（同じターンに倒さないと蘇る）','休息の回復30%→25%・雑兵の攻撃+1','強敵・幕の主の攻撃+1・開始時に呪い「迷い」','開始時の小判0・幕の主のHP+20%・仕掛けが増える'];
 let danMax = load('bs2_dan', {});
@@ -2350,7 +2400,7 @@ function applyStylePassive(){
   if (S.style === 'kagura') { S.P.mai += 1; addLog('舞姫：舞+1'); }
   if (S.style === 'norito') { S.P.kago += 1; addLog('祝の巫女：加護+1'); }
   if (S.style === 'kamioroshi') { S.P.shinki += 3; addLog('神降ろし：神気+3'); }
-  if (S.style === 'juso') { S.Es.forEach(e => e.curse += 1); addLog('呪術師：敵全体に呪+1'); }
+  if (S.style === 'juso') { S.Es.forEach(e => e.curse += 2); addLog('呪術師：敵全体に呪+2'); }
 }
 /* ---- パーティ：今動いている人（S.cur）の手札・山札・状態を S に載せかえて動かす ---- */
 const MKEYS = ['P','draw','hand','discard','exhausted','mana','nextMana','nextDraw','nextBlock','oppress','t','style','counterFired'];
@@ -2583,6 +2633,7 @@ function memberStartTurn(){
   if (hasRelic('ryujin')) S.P.block += 3;
   if (hasRelic('mukade')) S.P.block += 6;
   if (hasRelic('jizo') && S.turnNo > 1 && S.P.hp <= S.P.max / 2) { heal(3); addLog('地蔵：HP+3'); }
+  if (S.P.kago > KAGO_MAX) S.P.kago = KAGO_MAX;
   if (S.P.kago && S.turnNo > 1) { heal(S.P.kago * 2); addLog(`加護：HP${S.P.kago * 2}回復`); }
   if (S.nextBlock) { S.P.block += S.nextBlock; addLog(`陣：ブロック+${S.nextBlock}`); S.nextBlock = 0; }
   const n = Math.max(1, 5 + S.nextDraw - S.oppress + (hasRelic('fujin') ? 1 : 0) + (S.style === 'haya' ? 1 : 0)
@@ -2798,8 +2849,8 @@ const FX = {
   gohou:   u => gainBlock(u ? 11 : 8),
   harai:   u => { gainBlock(u ? 6 : 4); drawN(1); },
   jin:     u => { S.nextBlock += u ? 11 : 8; },
-  juso:    u => curse(u ? 3 : 2),
-  tatari:  u => { attack(u ? 7 : 5); curse(1); },
+  juso:    u => curse(u ? 4 : 3),
+  tatari:  u => { attack(u ? 8 : 6); curse(1); },
   ushi:    u => { loseHp(3); curse(u ? 3 : 2); },
   kotodama:u => { alive().filter(e => e.curse).forEach(e => curse(1, e)); drawN(u ? 2 : 1); },
   bakufu:  u => { lunge(sealEl()); alive().forEach(e => rawEnemy((u ? 10 : 7) + S.P.taka, e)); },
@@ -3153,16 +3204,18 @@ function setFloorPill(t){ const a = RUN && ACTS[RUN.act - 1]; const an = $('#act
 /* 敵が2〜3体のとき、画面の高さに収まるように敵の枠を縮める（増援で3体になったときのはみ出し対策） */
 function fitEnemies(){
   const area = $('#enemyArea'); if (!area || !S || !S.Es) return;
-  const n = S.Es.length; if (n < 2) { area.style.removeProperty('--es'); return; }
+  const n = S.Es.length; if (n < 2 || document.body.classList.contains('wide')) { area.style.removeProperty('--es'); return; }
   const boxes = [...area.querySelectorAll('.eBox')]; if (!boxes.length) return;
   const h = Math.max(...boxes.map(b => b.offsetHeight)), slot = area.clientHeight / n;
   area.style.setProperty('--es', h > 0 ? Math.max(.55, Math.min(1, (slot - 2) / h)).toFixed(3) : 1);
 }
 window.addEventListener('resize', () => { try { fitEnemies(); } catch(e){} });
 const TAKA_MAX = 10;   // 昂りの上限（狂戦士が強すぎたため）
+const KAGO_MAX = 4;    // 加護の上限（祝詞の巫女が強すぎたため）
 function render(){
   if (!S) return;
   if (S.P && S.P.taka > TAKA_MAX) S.P.taka = TAKA_MAX;
+  if (S.P && S.P.kago > KAGO_MAX) S.P.kago = KAGO_MAX;
   (S.party || []).forEach(m => { if (m && m.P && m.P.taka > TAKA_MAX) m.P.taka = TAKA_MAX; });
   requestAnimationFrame(() => { try { fitEnemies(); } catch(e){} });
   setFloorPill(`${floorLabel().replace(/^\d+幕/, '')}・${S.turnNo}ターン目`);
@@ -3240,7 +3293,7 @@ function render(){
   const selC = S.pickMode != null ? null : ME.hand.find(c => c.uid === S.sel);
   if (S.pickMode != null) {} else if (selC) { const d = CARDS[selC.id]; $('#infoBar').innerHTML = `<span><b style="color:var(--kin)">${d.name}</b>（${d.unplayable ? '使えない' : d.cost}）${d.desc}　<span style="color:var(--mute)">${d.unplayable ? '' : 'もう一度タップで使用'}</span></span>`; }
   else if (iReady && humansWaiting()) $('#infoBar').innerHTML = `<span style="color:var(--mute)">仲間の準備を待っています（${humansReadyText()}）</span>`;
-  else $('#infoBar').innerHTML = `<span style="color:var(--mute)">${alive().length > 1 ? '敵をタップで狙いを変える　' : ''}タップで選択→再タップで使用　長押しで詳しく（敵・味方も）</span>`;
+  else $('#infoBar').innerHTML = `<span style="color:var(--mute)">${document.body.classList.contains('wide') ? `${alive().length > 1 ? '敵をクリックで狙いを変える　' : ''}クリックか数字キーで選択→もう一度で使用　Eでターン終了　カーソルを乗せると詳しく` : `${alive().length > 1 ? '敵をタップで狙いを変える　' : ''}タップで選択→再タップで使用　長押しで詳しく（敵・味方も）`}</span>`;
   const last = S.log[S.log.length - 1];
   $('#logLine').innerHTML = last ? `<span class="${last.cls}">${last.text}</span>` : '—';
 }
@@ -3743,6 +3796,7 @@ function showSettings(back){
   openOv(`<h2>設定・遊び方</h2>
     <h3>テスト：閃き率</h3><div class="seg">${mults.map(([v, l]) => `<button data-m="${v}" class="${debug.mult === v ? 'on' : ''}">${l}</button>`).join('')}</div>
     <h3>テスト：パーティ人数の表示（マルチの見た目確認用）</h3><div class="seg" id="partySeg">${[1,2,3,4].map(n => `<button data-n="${n}" class="${debug.party === n ? 'on' : ''}">${n}人</button>`).join('')}</div>
+    <h3>画面の向き</h3><div class="seg" id="layoutSeg">${[['auto','自動'],['tall','縦（スマホ）'],['wide','横（PC）']].map(([v, l]) => `<button data-l="${v}" class="${layoutPref() === v ? 'on' : ''}">${l}</button>`).join('')}</div>
     <button class="btn sub" id="sTut">遊び方の案内をもう一度見る</button>
     <button class="btn sub" id="sAll">テスト：閃き帳・解放カードを全て開放</button>
     <button class="btn sub" id="sDan">テスト：全職業の段位を全て開放</button>
@@ -3762,6 +3816,7 @@ function showSettings(back){
   $('#sAll').onclick = () => { LOCK_IDS.forEach(k => unlocked[k] = true); save('bs2_unlock2', unlocked); book = FLASH_IDS.slice(); saveBook(); FLASH_IDS.forEach(id => mastery[id] = Math.max(1, mastery[id] || 0)); saveMastery(); toast('閃き帳を全て開放しました'); };
   $('#sReset').onclick = () => { unlocked = {}; save('bs2_unlock2', unlocked); book = []; saveBook(); mastery = {}; saveMastery(); save('bs2_run', null); danMax = {}; save('bs2_dan', danMax); toast('消去しました'); };
   $('#sDan').onclick = () => { Object.keys(JOBS).forEach(j => danMax[j] = 10); save('bs2_dan', danMax); toast('段位を全て開放しました'); };
+  document.querySelectorAll('#layoutSeg button').forEach(b => b.onclick = () => { save('bs2_layout', b.dataset.l); applyLayout(); showSettings(back); });
   $('#sTut').onclick = () => { save('bs2_tut', null); save('bs2_tutmap', null); toast('次の地図と戦闘で案内が出ます'); };
   $('#sBack').onclick = back;
 }
@@ -3879,8 +3934,8 @@ const LONG = {
   shoukan:'式神+1。式神は自分のターン終了時に1体につき3ダメージを与える。', kamihei:'ブロック+6。式神+1。',
   shieki:'今いる式神をすぐに1回ずつ攻撃させる（ターン終了時の攻撃も行う）。1枚引く。', kamifubuki:'4＋式神×2のダメージ。',
   kekkaifu:'ブロック+3。結界+1（この戦闘中、敵の攻撃1回ごとのダメージ-1）。', gohou:'ブロック+8。', harai:'ブロック+4。1枚引く。',
-  jin:'次の自分のターン開始時にブロック+8。', juso:'狙った敵に呪+2。呪われた敵は受けるダメージが1回ごとに増える。',
-  tatari:'5ダメージを与えてから呪+1。', ushi:'HPを3失い、狙った敵に呪+2。この効果でHPが0になることはない。', kotodama:'呪が1以上ある敵全員に呪+1。1枚引く。',
+  jin:'次の自分のターン開始時にブロック+8。', juso:'狙った敵に呪+3。呪われた敵は受けるダメージが1回ごとに増える。',
+  tatari:'6ダメージを与えてから呪+1。', ushi:'HPを3失い、狙った敵に呪+2。この効果でHPが0になることはない。', kotodama:'呪が1以上ある敵全員に呪+1。1枚引く。',
   bakufu:'生きている敵全員に7ダメージ。昂りは乗るが構えは乗らない。', raifu:'10ダメージ。敵の次の攻撃のダメージを3減らす。',
   gobou:'生きている敵全員に13ダメージ。', juuni:'式神+3。使うとこの戦闘の間は捨て札に戻らない。',
   hyakki:'この戦闘中、式神の攻撃が1体につき6ダメージになる。使うとこの戦闘の間は捨て札に戻らない。',
@@ -3900,7 +3955,7 @@ const GLOSSARY = [
   ['結界','この戦闘中ずっと、敵の攻撃1回ごとのダメージを結界の値だけ減らす。'],
   ['呪','呪われた敵は、受けるダメージ1回ごとに呪の値だけ多く受ける（毒は除く）。'],
   ['舞','この戦闘中ずっと、攻撃1回ごとのダメージと、ブロックを得るたびの量が、舞の値だけ増える。'],
-  ['加護','自分のターン開始時に、加護1につきHP2回復する（1ターン目は除く）。'],
+  ['加護','自分のターン開始時に、加護1につきHP2回復する（1ターン目は除く）。加護は最大4まで。'],
   ['神気','祈りでためる力。神懸かり・天照などでまとめて解き放つ。'],
   ['溜め','敵が力を溜めている状態。閃きオーラで閃き率×1.5になり、次の攻撃が強い。'],
 ];
@@ -4712,6 +4767,67 @@ render = function(){
       if (e.hp > 0 && JUICE.dead.has(i)) { JUICE.dead.delete(i); box.classList.remove('dying'); } });
   } catch(err){}
 };
+
+/* ===== PC向けの横画面（12/16） ===== */
+function layoutPref(){ return load('bs2_layout') || 'auto'; }
+function isWideNow(){ const p = layoutPref(), w = innerWidth, h = innerHeight; return p === 'wide' || (p === 'auto' && w >= 900 && h >= 480 && w / h >= 1.15); }
+function applyLayout(){
+  const wide = isWideNow(), app = document.getElementById('app'); if (!app) return;
+  const was = document.body.classList.contains('wide');
+  document.body.classList.toggle('wide', wide);
+  app.style.zoom = wide ? Math.min(innerWidth / 1280, innerHeight / 720) : '';
+  if (was !== wide) { try { applyBg(); } catch(e){} try { if (S && !S.over) { fitEnemies && fitEnemies(); render(); } } catch(e){} }
+}
+addEventListener('resize', () => { clearTimeout(applyLayout.t); applyLayout.t = setTimeout(applyLayout, 80); });
+// 横長の背景があれば、横画面ではそちらを使う
+const WIDE_BG = /*WIDE_BG*/[]/*END_WIDE*/;
+const wideArt = k => (document.body.classList.contains('wide') && WIDE_BG.includes(k)) ? k + '_wide' : k;
+{ const _ab = applyBg; applyBg = function(){ _ab.apply(this, arguments); const f = $('#field'); const b = RUN && BG_ART[RUN.act]; if (f && b) f.style.setProperty('--bgimg', `url(art/${wideArt(b)}.webp)`); }; }
+{ const _oo = openOv; openOv = function(){ hoverTipHide(); _oo.apply(this, arguments); const o = $('#ov'), k = o.dataset.bg; if (k) o.style.setProperty('--ovbg', `url(art/${wideArt(k)}.webp)`); }; }
+// マウスを乗せると説明（カード・敵・味方）
+const HTIP = {el:null, t:0, tgt:null};
+function hoverTipShow(html, x, y){
+  if (!HTIP.el) { HTIP.el = document.createElement('div'); HTIP.el.id = 'hoverTip'; document.body.appendChild(HTIP.el); }
+  const e = HTIP.el; e.innerHTML = html; e.style.display = 'block'; e.style.zoom = document.body.classList.contains('wide') ? Math.max(1, Math.min(innerWidth / 1280, innerHeight / 720)) : '';
+  const z = +e.style.zoom || 1; x /= z; y /= z; const r = e.getBoundingClientRect(), W = innerWidth / z, H = innerHeight / z; let L = x + 18, T = y - r.height - 12;
+  if (L + r.width > W - 8) L = x - r.width - 18; if (T < 8) T = y + 20; if (T + r.height > H - 8) T = H - r.height - 8;
+  e.style.left = Math.max(8, L) + 'px'; e.style.top = Math.max(8, T) + 'px';
+}
+function hoverTipHide(){ clearTimeout(HTIP.t); HTIP.tgt = null; if (HTIP.el) HTIP.el.style.display = 'none'; }
+function cardTipHTML(id){
+  const d = CARDS[id]; if (!d) return '';
+  const long = (typeof LONG !== 'undefined' && LONG[baseOf(id)]) || d.desc;
+  return `<b>${d.name}</b>　<span class="htSub">コスト${d.unplayable ? '×' : d.cost}・${CLS_LABEL[d.cls] || ''}${d.line ? '・' + LINE_LABEL[d.line] : ''}</span><br>${long}`;
+}
+document.addEventListener('mousemove', e => {
+  if (!matchMedia('(hover: hover)').matches) return;
+  const t = e.target.closest && (e.target.closest('.card[data-cid]') || e.target.closest('.eBox') || e.target.closest('.pm'));
+  if (!t) return hoverTipHide();
+  if (HTIP.tgt === t) { if (HTIP.el && HTIP.el.style.display === 'block') hoverTipShow(HTIP.el.innerHTML, e.clientX, e.clientY); return; }
+  hoverTipHide(); HTIP.tgt = t; const x = e.clientX, y = e.clientY;
+  HTIP.t = setTimeout(() => {
+    if (HTIP.tgt !== t || !t.isConnected) return;
+    let html = '';
+    if (t.dataset.cid) { html = cardTipHTML(t.dataset.cid); if (t.closest('#hand')) html += '<br><span class="htKey">数字キーで選ぶ／もう一度で使う・Eでターン終了</span>'; }
+    else if (S && typeof unitDetailHTML === 'function') { try { if (t.classList.contains('eBox')) html = unitDetailHTML('e', +(t.dataset.i != null ? t.dataset.i : t.id.replace('en', ''))); else { const k = t.id === 'playerArea' ? 0 : +t.id.replace('pm', ''); html = unitDetailHTML('p', k); } } catch(err){ html = ''; } }
+    if (html) hoverTipShow(html, x, y);
+  }, t.dataset.cid ? 250 : 450);
+}, {passive:true});
+document.addEventListener('pointerdown', hoverTipHide, true);
+addEventListener('blur', hoverTipHide);
+// キーボード：1〜9・0で手札、E／Enterでターン終了、Escで閉じる
+document.addEventListener('keydown', e => {
+  if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const ov = $('#ov.open'), det = document.querySelector('#detail.open');
+  if (e.key === 'Escape') { if (det) det.classList.remove('open'); return; }
+  if (ov || !S || S.over) return;
+  if (/^[0-9]$/.test(e.key)) { const n = e.key === '0' ? 9 : +e.key - 1; const c = document.querySelectorAll('#hand .card')[n]; if (c && !S.busy) { const uid = +c.dataset.uid; if (S.sel === uid) playCard(uid); else { S.sel = uid; render(); } e.preventDefault(); } return; }
+  if (e.key === 'e' || e.key === 'E' || e.key === 'Enter') { const b = $('#endBtn'); if (b && !b.disabled) { b.click(); e.preventDefault(); } }
+});
+// 手札に数字キーの番号を出す
+{ const _rd = render; render = function(){ _rd.apply(this, arguments); if (HTIP.tgt && !HTIP.tgt.isConnected) hoverTipHide(); if (!document.body.classList.contains('wide')) return; document.querySelectorAll('#hand .card').forEach((c, i) => { if (i < 10 && !c.querySelector('.keyNum')) c.insertAdjacentHTML('beforeend', `<span class="keyNum">${(i + 1) % 10}</span>`); }); }; }
+applyLayout();
 </script>
 <script>
 /* アプリとして置いたときはオフラインでも遊べるようにする（claude.ai上では動かないので何もしない） */
