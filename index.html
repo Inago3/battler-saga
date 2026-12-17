@@ -913,6 +913,13 @@ body.wide #hand .card .keyNum{display:block}
 @keyframes shadowB{0%,100%{transform:scale(1)}45%{transform:scale(.97)}}
 @keyframes shadowFloat{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(.8);opacity:.6}}
 @media (prefers-reduced-motion: reduce){.artWrap,.artWrap .artImg,.artShadow{animation:none !important}}
+/* ===== 揺れパーツ（12/18-2）：AIで分けた髪・リボンを別に揺らす ===== */
+.artTailBox{overflow:visible}
+.artTail{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:bottom;pointer-events:none;-webkit-user-drag:none;animation:tailWind var(--tdur,2.7s) ease-in-out var(--bdel,0s) infinite}
+@keyframes tailWind{0%,100%{rotate:-3deg}50%{rotate:4.5deg}}
+.pinch .artTail{animation-duration:1.1s}
+[data-pose]:not([data-pose="idle"]) .artTail{animation:none}
+@media (prefers-reduced-motion: reduce){.artTail{animation:none !important}}
 </style>
 </head>
 <body>
@@ -1512,7 +1519,7 @@ function usePotion(i){
 }
 const initDeck = j => Array(5).fill(JOBS[j].basic).concat(['guard','guard','guard','guard','kiai']);
 /* 段位：職業ごとに10段階。1段目は今の難易度、クリアで次の段が開く */
-const GAME_VER = '12/18-1';
+const GAME_VER = '12/18-2';
 const DAN = ['入門','初伝','中伝','奥伝','目録','免許','皆伝','師範','宗家','天下無双'];
 const DAN_RULE = ['敵のHP-20%・攻撃-1（練習）','敵のHP-10%','いつもの難易度','強敵のHP+10%・敵が「大技」を溜め、「背水」になる','雑兵のHP+10%・「仲間を呼ぶ」「鼓舞」する敵','幕の主のHP+10%・攻撃に「弱体化」が付く','開始時の最大HP-5・「双子」の敵（同じターンに倒さないと蘇る）','休息の回復30%→25%・雑兵の攻撃+1','強敵・幕の主の攻撃+1・開始時に呪い「迷い」','開始時の小判0・幕の主のHP+20%・仕掛けが増える'];
 let danMax = load('bs2_dan', {});
@@ -2605,7 +2612,7 @@ function setupEnemyVisual(){
   S.Es.forEach((e, i) => applyArt(document.querySelector(`#en${i} .eSeal`), e.key));
 }
 /* ---- キャラ・敵の絵（Geminiで作った絵。無いポーズは待機の絵、待機も無ければ紋を出す） ---- */
-const ART = /*ART_LIST*/{"ashigaru":["attack","down","guard","hit","idle"],"hero_kensi":["attack","down","flash","guard","hit","idle"],"nobushi":["attack","down","guard","hit","idle"],"daitengu":["attack","down","guard","hit","idle"],"nue":["attack","down","guard","hit","idle"],"dragon":["attack","down","guard","hit","idle"],"akaoni":["attack","down","guard","hit","idle"],"ally_shinobi":["attack","down","flash","guard","hit","idle"],"bakegitsune":["attack","down","guard","hit","idle"],"gaikotsu":["attack","down","guard","hit","idle"],"guardian":["attack","down","guard","hit","idle"],"hinotama":["attack","down","guard","hit","idle"],"hitotsume":["attack","down","guard","hit","idle"],"kamaitachi":["attack","down","guard","hit","idle"],"kooni":["attack","down","guard","hit","idle"],"onimusha":["attack","down","guard","hit","idle"],"onmyoji":["attack","down","guard","hit","idle"],"ookumo":["attack","down","guard","hit","idle"],"sanzoku":["attack","down","guard","hit","idle"],"shikigami":["attack","down","guard","hit","idle"],"souhei":["attack","down","guard","hit","idle"],"yaken":["attack","down","guard","hit","idle"],"yukionna":["attack","down","guard","hit","idle"],"ally_miko":["attack","down","flash","guard","hit","idle"],"ally_onmyo":["attack","down","flash","guard","hit","idle"],"kinashigaru":["down","guard","hit","idle"],"zashiki":["down","guard","hit","idle"],"kyubi":["attack","down","guard","hit","idle"]}/*END_ART*/;
+const ART = /*ART_LIST*/{"ashigaru":["attack","down","guard","hit","idle"],"hero_kensi":["attack","blink","down","flash","guard","hit","idle"],"nobushi":["attack","down","guard","hit","idle"],"daitengu":["attack","down","guard","hit","idle"],"nue":["attack","down","guard","hit","idle"],"dragon":["attack","down","guard","hit","idle"],"akaoni":["attack","down","guard","hit","idle"],"ally_shinobi":["attack","down","flash","guard","hit","idle"],"bakegitsune":["attack","down","guard","hit","idle"],"gaikotsu":["attack","down","guard","hit","idle"],"guardian":["attack","down","guard","hit","idle"],"hinotama":["attack","down","guard","hit","idle"],"hitotsume":["attack","down","guard","hit","idle"],"kamaitachi":["attack","down","guard","hit","idle"],"kooni":["attack","down","guard","hit","idle"],"onimusha":["attack","down","guard","hit","idle"],"onmyoji":["attack","down","guard","hit","idle"],"ookumo":["attack","down","guard","hit","idle"],"sanzoku":["attack","down","guard","hit","idle"],"shikigami":["attack","down","guard","hit","idle"],"souhei":["attack","down","guard","hit","idle"],"yaken":["attack","down","guard","hit","idle"],"yukionna":["attack","down","guard","hit","idle"],"ally_miko":["attack","down","flash","guard","hit","idle"],"ally_onmyo":["attack","down","flash","guard","hit","idle"],"kinashigaru":["down","guard","hit","idle"],"zashiki":["down","guard","hit","idle"],"kyubi":["attack","down","guard","hit","idle"]}/*END_ART*/;
 const JOB_ART = {kenshi:'hero_kensi', shinobi:'ally_shinobi', onmyo:'ally_onmyo', miko:'ally_miko'};
 const BG_ART = /*BG_LIST*/{"1": "bg_act1", "2": "bg_act2", "3": "bg_act3"}/*END_BG*/;
 const OV_ART = /*OVBG_LIST*/{"title": "bg_title", "map": "bg_map", "map1": "bg_map1", "map2": "bg_map2", "map3": "bg_map3", "uchikowashi": "bg_uchikowashi", "rest": "bg_rest", "shop": "bg_shop", "treasure": "bg_treasure", "event": "bg_event"}/*END_OVBG*/;
@@ -5066,6 +5073,25 @@ function idleMotion(el, ch){
   };
 }
 
+
+/* ===== 揺れパーツ（12/18-2） ===== */
+// 絵をAIでパーツに分け、ポニーテールと鉢巻のリボンだけ別の画像にした。付け根(%)を中心に風で揺らす
+const RIG = {hero_kensi:{tail:[58.3, 29.6]}};
+{ const _aa = applyArt; applyArt = function(el, ch){
+    _aa(el, ch);
+    const r = RIG[ch]; if (!el || !r) return;
+    const wrap = el.querySelector('.artWrap'), img = el.querySelector('.artImg'); if (!wrap || !img) return;
+    const box = document.createElement('span'); box.className = 'artImg artTailBox';
+    const t = document.createElement('img'); t.className = 'artTail'; t.alt = ''; t.src = 'art/' + ch + '_tail.webp';
+    t.style.setProperty('--tdur', (2.4 + Math.random() * 0.7).toFixed(2) + 's');
+    const fit = () => { const w = box.offsetWidth, h = box.offsetHeight; if (!w || !h) return; const sz = Math.min(w, h);
+      t.style.transformOrigin = ((w - sz) / 2 + sz * r.tail[0] / 100).toFixed(1) + 'px ' + (h - sz + sz * r.tail[1] / 100).toFixed(1) + 'px'; };
+    t.onload = fit; t.onerror = () => box.remove();
+    // 攻撃・被弾などの絵には元から髪が描いてあるので、待機とまばたきの時だけ出す
+    img.addEventListener('load', () => { box.style.visibility = /_(idle|blink)\.webp/.test(img.src) ? 'visible' : 'hidden'; fit(); });
+    box.appendChild(t); wrap.appendChild(box);
+  };
+}
 // まばたき：まばたきの絵があるキャラは、待機中に3〜6秒に1回まぶたを閉じる（たまに2回続けて）
 setInterval(() => {
   if (document.hidden) return;
