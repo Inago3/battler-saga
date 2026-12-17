@@ -891,6 +891,28 @@ body.wide #hand .card .keyNum{display:block}
 #shareView{position:fixed;inset:0;z-index:400;background:rgba(20,16,12,.8);display:flex;align-items:center;justify-content:center;padding:16px}
 #shareView .svBox{background:#FFFBF2;border-radius:14px;padding:12px;max-width:420px;width:100%;text-align:center;font-size:13px}
 #shareView img{width:100%;border-radius:8px;display:block;margin-bottom:8px;-webkit-touch-callout:default}
+
+/* ===== 待機中の呼吸（12/18） ===== */
+.artWrap{position:absolute;inset:0;transform-origin:50% 100%;pointer-events:none;animation:breathe var(--bdur,3s) ease-in-out var(--bdel,0s) infinite}
+.artWrap .artImg{transform-origin:50% 100%;animation:sway var(--sdur,5.5s) ease-in-out var(--bdel,0s) infinite}
+[data-motion="float"] .artWrap{animation-name:floatIdle}
+[data-motion="float"] .artWrap .artImg{animation-name:swayWide}
+[data-motion="heavy"] .artWrap{animation-name:breatheDeep}
+[data-motion="quick"] .artWrap{animation-name:breatheQuick}
+.pinch .artWrap{animation-name:breathePinch !important;animation-duration:1.3s !important}
+[data-pose]:not([data-pose="idle"]) .artWrap,[data-pose]:not([data-pose="idle"]) .artWrap .artImg,.eBox.dying .artWrap,.eBox.dying .artImg{animation:none !important}
+@keyframes breathe{0%,100%{transform:translateY(0) scale(1,1)}45%{transform:translateY(-1.5px) scale(.993,1.02)}}
+@keyframes breatheDeep{0%,100%{transform:translateY(0) scale(1,1)}50%{transform:translateY(-2px) scale(.988,1.026)}}
+@keyframes breatheQuick{0%,100%{transform:translateY(0) scale(1,1)}40%{transform:translateY(-1px) scale(.994,1.014)}}
+@keyframes breathePinch{0%,100%{transform:translateY(1px) scale(1.004,.99)}35%{transform:translateY(-2px) scale(.985,1.03)}}
+@keyframes floatIdle{0%,100%{transform:translateY(2px) scale(1,1)}50%{transform:translateY(-7px) scale(.99,1.015)}}
+@keyframes sway{0%,100%{rotate:-.5deg}50%{rotate:.5deg}}
+@keyframes swayWide{0%,100%{rotate:-1.6deg}50%{rotate:1.6deg}}
+.artShadow{position:absolute;left:50%;bottom:-8%;width:70%;height:12%;margin-left:-35%;border-radius:50%;background:radial-gradient(ellipse at center,rgba(30,22,18,.28),rgba(30,22,18,0) 70%);pointer-events:none;animation:shadowB var(--bdur,3s) ease-in-out var(--bdel,0s) infinite}
+[data-motion="float"] .artShadow{animation-name:shadowFloat;bottom:-14%}
+@keyframes shadowB{0%,100%{transform:scale(1)}45%{transform:scale(.97)}}
+@keyframes shadowFloat{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(.8);opacity:.6}}
+@media (prefers-reduced-motion: reduce){.artWrap,.artWrap .artImg,.artShadow{animation:none !important}}
 </style>
 </head>
 <body>
@@ -1490,7 +1512,7 @@ function usePotion(i){
 }
 const initDeck = j => Array(5).fill(JOBS[j].basic).concat(['guard','guard','guard','guard','kiai']);
 /* 段位：職業ごとに10段階。1段目は今の難易度、クリアで次の段が開く */
-const GAME_VER = '12/17-2';
+const GAME_VER = '12/18-1';
 const DAN = ['入門','初伝','中伝','奥伝','目録','免許','皆伝','師範','宗家','天下無双'];
 const DAN_RULE = ['敵のHP-20%・攻撃-1（練習）','敵のHP-10%','いつもの難易度','強敵のHP+10%・敵が「大技」を溜め、「背水」になる','雑兵のHP+10%・「仲間を呼ぶ」「鼓舞」する敵','幕の主のHP+10%・攻撃に「弱体化」が付く','開始時の最大HP-5・「双子」の敵（同じターンに倒さないと蘇る）','休息の回復30%→25%・雑兵の攻撃+1','強敵・幕の主の攻撃+1・開始時に呪い「迷い」','開始時の小判0・幕の主のHP+20%・仕掛けが増える'];
 let danMax = load('bs2_dan', {});
@@ -2592,20 +2614,24 @@ function applyBg(){ const f = $('#field'); if (!f) return; const b = RUN && BG_A
 function artSrc(ch, pose){ const a = ART[ch]; if (!a) return null; return 'art/' + ch + '_' + (a.includes(pose) ? pose : 'idle') + '.webp'; }
 function applyArt(el, ch){
   if (!el) return;
-  el.querySelectorAll('.artImg').forEach(x => x.remove());
+  el.querySelectorAll('.artImg,.artWrap,.artShadow').forEach(x => x.remove());
   el.classList.remove('hasArt'); delete el.dataset.art;
   const src = artSrc(ch, 'idle'); if (!src) return;
+  el.querySelectorAll('.artWrap,.artShadow').forEach(x => x.remove());
   const img = document.createElement('img'); img.className = 'artImg'; img.alt = ''; img.src = src;
-  img.onerror = () => { img.remove(); el.classList.remove('hasArt'); };
-  el.appendChild(img); el.classList.add('hasArt'); el.dataset.art = ch;
+  const wrap = document.createElement('div'); wrap.className = 'artWrap'; wrap.appendChild(img);
+  const sh = document.createElement('div'); sh.className = 'artShadow';
+  img.onerror = () => { wrap.remove(); sh.remove(); el.classList.remove('hasArt'); };
+  idleMotion(el, ch);
+  el.appendChild(sh); el.appendChild(wrap); el.classList.add('hasArt'); el.dataset.art = ch; el.dataset.pose = 'idle';
 }
 function setPose(el, pose, ms = 480){
   if (typeof el === 'string') el = document.querySelector(el);
   if (!el || !el.dataset.art) return;
   const img = el.querySelector('.artImg'); if (!img) return;
   const ch = el.dataset.art; clearTimeout(el._poseT);
-  img.src = artSrc(ch, pose);
-  if (pose !== 'down') el._poseT = setTimeout(() => { img.src = artSrc(ch, 'idle'); }, ms);
+  img.src = artSrc(ch, pose); el.dataset.pose = pose;
+  if (pose !== 'down') el._poseT = setTimeout(() => { img.src = artSrc(ch, 'idle'); el.dataset.pose = 'idle'; }, ms);
 }
 function setHeroEmblem(){
   const j = JOBS[curJob()], el = document.getElementById('playerSeal'); if (!el) return;
@@ -5015,6 +5041,45 @@ function showDungeon(){
     }, {hint:'進むか、引き返すか'});
 }
 { const _nf = nextFloor; nextFloor = function(){ if (RUN && RUN.dungeon) return showDungeon(); return _nf.apply(this, arguments); }; }
+
+/* ===== 待機中の呼吸（12/18）：絵1枚のまま、伸び縮み・上下・わずかな揺れで「生きている」ように見せる =====
+   キャラの性格で動きを変え、周期と始まりを1体ずつずらす（全員同時に動くと機械的に見えるため）。 */
+const MOTION_FLOAT = ['hinotama','daitengu','nue','kamaitachi','yukionna','shikigami','kyubi','zashiki'];
+const MOTION_HEAVY = ['akaoni','dragon','onimusha','ookumo','hitotsume','guardian','souhei','gaikotsu'];
+const MOTION_QUICK = ['yaken','kooni','bakegitsune','kinashigaru'];
+function idleMotion(el, ch){
+  const kind = MOTION_FLOAT.includes(ch) ? 'float' : MOTION_HEAVY.includes(ch) ? 'heavy' : MOTION_QUICK.includes(ch) ? 'quick' : 'normal';
+  const base = {float:3.4, heavy:4.2, quick:1.6, normal:3.0}[kind];
+  el.dataset.motion = kind;
+  if (ART[ch] && ART[ch].includes('blink')) { const pre = new Image(); pre.src = artSrc(ch, 'blink'); }
+  el.style.setProperty('--bdur', (base * (0.88 + Math.random() * 0.24)).toFixed(2) + 's');
+  el.style.setProperty('--bdel', (-Math.random() * base).toFixed(2) + 's');
+  el.style.setProperty('--sdur', (base * (1.6 + Math.random() * 0.6)).toFixed(2) + 's');
+}
+// HPが3割を切ると、呼吸が速く荒くなる
+{ const _rb = render; render = function(){ _rb.apply(this, arguments);
+    if (!S) return;
+    try {
+      S.Es.forEach((e, i) => { const box = document.getElementById('en' + i); const seal = box && box.querySelector('.eSeal'); if (seal) seal.classList.toggle('pinch', e.hp > 0 && e.hp <= e.max * 0.3); });
+      (S.party || [{idx:0}]).forEach((m, k) => { const el = memberEl(k); const em = el && el.querySelector('.emblem'); if (!em) return; const P = k === (S.me || 0) || !S.party ? S.P : (m.P || null); const hp = m.hp != null ? m.hp : P && P.hp, mx = m.max != null ? m.max : P && P.max; em.classList.toggle('pinch', !!(hp && mx && hp <= mx * 0.3)); });
+    } catch(err){}
+  };
+}
+
+// まばたき：まばたきの絵があるキャラは、待機中に3〜6秒に1回まぶたを閉じる（たまに2回続けて）
+setInterval(() => {
+  if (document.hidden) return;
+  const now = Date.now();
+  document.querySelectorAll('[data-art][data-pose="idle"]').forEach(el => {
+    const ch = el.dataset.art; if (!ART[ch] || !ART[ch].includes('blink')) return;
+    if (!el._blinkAt) { el._blinkAt = now + 1500 + Math.random() * 4000; return; }
+    if (now < el._blinkAt) return;
+    el._blinkAt = now + 3000 + Math.random() * 3500;
+    const img = el.querySelector('.artImg'); if (!img) return;
+    const blink = () => { if (el.dataset.pose !== 'idle') return; img.src = artSrc(ch, 'blink'); setTimeout(() => { if (el.dataset.pose === 'idle') img.src = artSrc(ch, 'idle'); }, 120); };
+    blink(); if (Math.random() < 0.2) setTimeout(blink, 260);
+  });
+}, 250);
 </script>
 <script>
 /* アプリとして置いたときはオフラインでも遊べるようにする（claude.ai上では動かないので何もしない） */
