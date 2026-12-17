@@ -1521,7 +1521,7 @@ function usePotion(i){
 }
 const initDeck = j => Array(5).fill(JOBS[j].basic).concat(['guard','guard','guard','guard','kiai']);
 /* 段位：職業ごとに10段階。1段目は今の難易度、クリアで次の段が開く */
-const GAME_VER = '12/18-3';
+const GAME_VER = '12/18-4';
 const DAN = ['入門','初伝','中伝','奥伝','目録','免許','皆伝','師範','宗家','天下無双'];
 const DAN_RULE = ['敵のHP-20%・攻撃-1（練習）','敵のHP-10%','いつもの難易度','強敵のHP+10%・敵が「大技」を溜め、「背水」になる','雑兵のHP+10%・「仲間を呼ぶ」「鼓舞」する敵','幕の主のHP+10%・攻撃に「弱体化」が付く','開始時の最大HP-5・「双子」の敵（同じターンに倒さないと蘇る）','休息の回復30%→25%・雑兵の攻撃+1','強敵・幕の主の攻撃+1・開始時に呪い「迷い」','開始時の小判0・幕の主のHP+20%・仕掛けが増える'];
 let danMax = load('bs2_dan', {});
@@ -3565,7 +3565,7 @@ function showFlash(id, isNew){
     const d = CARDS[id], seal = $('#playerSeal'), area = $('#playerArea');
     const tier = d.cls === 'key' ? '激熱' : d.cls === 'upper' ? '熱' : '';
     clearTimeout(seal && seal._poseT);
-    if (seal && seal.dataset.art) { const img = seal.querySelector('.artImg'); if (img) img.src = artSrc(seal.dataset.art, 'flash'); }
+    if (seal && seal.dataset.art) { const img = seal.querySelector('.artImg'); if (img) img.src = artSrc(seal.dataset.art, 'flash'); seal.dataset.pose = 'flash'; }
     area.classList.add('flashing', 't-' + d.cls);
     const bub = document.createElement('div'); bub.className = 'flashBub t-' + d.cls;
     bub.style.display = 'none';   // 閃いたことはキャラの絵で分かるので、吹き出しは技名を出す時だけ
@@ -5100,6 +5100,27 @@ const RIG = {hero_kensi:[{f:'tail', o:[61.1, 24.6], d:0}, {f:'ribbon', o:[62.6, 
     wrap.appendChild(box);
   };
 }
+
+/* ===== 揺れコマ（12/18-4）：尾・翼・髪などを、本体を動かさずにしなやかに曲げた12コマを順に見せる ===== */
+const SWAY = {kyubi:{n:12, d:3.4}, bakegitsune:{n:12, d:2.9}, ally_shinobi:{n:12, d:2.4}, yukionna:{n:12, d:3.6}, daitengu:{n:12, d:3.2}, ally_miko:{n:12, d:2.6}, nue:{n:12, d:3.3}};
+const swaySrc = (ch, f) => 'art/' + ch + (f ? '_sw' + f : '_idle') + '.webp';
+const _swayCache = {};
+function swayPreload(ch){ const w = SWAY[ch]; if (!w || _swayCache[ch]) return; _swayCache[ch] = []; for (let f = 1; f < w.n; f++){ const im = new Image(); im.src = swaySrc(ch, f); _swayCache[ch].push(im); } }
+{ const _im = idleMotion; idleMotion = function(el, ch){ _im(el, ch); if (SWAY[ch]) { swayPreload(ch); el._swOff = Math.random() * 10; } }; }
+setInterval(() => {
+  if (document.hidden) return;
+  const t = performance.now() / 1000;
+  document.querySelectorAll('[data-art][data-pose="idle"]').forEach(el => {
+    const w = SWAY[el.dataset.art]; if (!w) return;
+    const img = el.querySelector('.artImg'); if (!img) return;
+    if (el.closest('.dying')) return;
+    const dur = el.querySelector('.pinch') || el.classList.contains('pinch') ? w.d * 0.55 : w.d;
+    const f = Math.floor((((t + (el._swOff || 0)) / dur) % 1) * w.n);
+    if (el._swF === f && img.src.indexOf(el.dataset.art) >= 0) return;
+    el._swF = f; const src = swaySrc(el.dataset.art, f);
+    if (!img.src.endsWith(src)) img.src = src;
+  });
+}, 60);
 // まばたき：まばたきの絵があるキャラは、待機中に3〜6秒に1回まぶたを閉じる（たまに2回続けて）
 setInterval(() => {
   if (document.hidden) return;
