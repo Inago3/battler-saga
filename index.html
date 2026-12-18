@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>戦人嵯峨（バトラーサガ）</title>
+<meta name="claude:search" content="和風のデッキ構築カードバトル「戦人嵯峨（バトラーサガ）」。カードで敵と戦い、地図の道を選んで三幕を登るローグライクで、戦闘中に新しい技を「閃く」ことがある。墨絵のちびキャラと和紙の画面。スマホの縦画面とPCの横画面で遊べる。Slay the Spire風。">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
@@ -922,6 +923,57 @@ body.wide #hand .card .keyNum{display:block}
 .pinch .artTail{animation-duration:1.1s}
 [data-pose]:not([data-pose="idle"]) .artTail{animation:none}
 @media (prefers-reduced-motion: reduce){.artTail{animation:none !important}}
+
+/* ===== 奥行き演出（12/18-8）：閃き・カード・ボス登場 ===== */
+#th3{position:absolute;inset:0;z-index:60;overflow:hidden;background:#d9cba9;opacity:1;transition:opacity .22s;pointer-events:none}
+#th3.out{opacity:0}
+#th3.stop{background:#1d1528}
+#th3 .tStage{position:absolute;left:0;top:0;height:600px;transform-origin:0 0;perspective:800px}
+#th3 .tWorld{position:absolute;width:0;height:0;transform-style:preserve-3d}
+#th3 .tWorld>*{position:absolute;left:0;top:0;transform-origin:0 0}
+#th3 .tWorld img{display:block;width:100%;height:100%}
+#th3 .tSet{transition:opacity .25s}
+#th3.stop .tSet{opacity:.2}#th3.stop .tShade{opacity:0}
+#th3 .tShade{border-radius:50%;background:radial-gradient(closest-side,rgba(35,28,30,.5),rgba(35,28,30,.28) 60%,transparent)}
+#th3 .tUnit{width:0;height:0;transform-style:preserve-3d}
+#th3 .tBody{position:absolute;left:-120px;top:-240px;width:240px;height:240px;transform-origin:50% 100%;transform-style:preserve-3d}
+#th3 .tBody img{position:absolute;inset:0;object-fit:contain;object-position:bottom;visibility:hidden}
+#th3 .tBody img.on{visibility:visible}
+#th3 .tRays{position:absolute;left:50%;top:52%;width:1600px;height:1600px;margin:-800px;display:none}
+#th3.stop .tRays{display:block}
+#th3 .tRays i{position:absolute;inset:0;border-radius:50%;background:repeating-conic-gradient(#ffd66e 0 2.5deg,transparent 2.5deg 11deg,#e8704e 11deg 12.5deg,transparent 12.5deg 20deg);-webkit-mask:radial-gradient(closest-side,transparent 13%,#000 34%);mask:radial-gradient(closest-side,transparent 13%,#000 34%);animation:spin 24s linear infinite}
+#th3.t-upper .tRays i{background:repeating-conic-gradient(#ff6a4a 0 3deg,transparent 3deg 10deg,#ffd66e 10deg 11.5deg,transparent 11.5deg 18deg)}
+#th3.t-key .tRays i{background:repeating-conic-gradient(#ff7fb4 0 3deg,transparent 3deg 9deg,#ffe08a 9deg 11deg,transparent 11deg 18deg,#fff 18deg 18.8deg,transparent 18.8deg 24deg)}
+#th3 .tKan{position:absolute;left:0;right:0;top:6%;text-align:center;font:400 60px/1 var(--gyosho);color:#FFD75A;-webkit-text-stroke:8px #5d1d12;paint-order:stroke fill;transform:rotate(-3deg)}
+#th3.t-key .tKan{color:#FFC1DC}
+#th3 .tPill{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:var(--paper-raised);border:1.5px solid var(--edge);border-radius:22px;padding:8px 20px;font-size:15px;font-weight:700;color:#2B2B2B;white-space:nowrap}
+#th3 .tFlip{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;perspective:800px}
+#th3 .tCard{position:relative;width:172px;height:236px;transform-style:preserve-3d}
+#th3 .tCard>div{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+#th3 .tCard .card{zoom:2;width:86px;height:118px;max-width:none;box-shadow:0 6px 14px rgba(0,0,0,.4)}
+#th3 .tBack{transform:rotateY(180deg);border-radius:18px;background:var(--shu);border:6px solid var(--paper-raised);color:var(--paper-raised);display:flex;align-items:center;justify-content:center;font:400 88px/1 var(--gyosho)}
+#th3 .tName{position:absolute;right:5%;top:5%;bottom:4%;writing-mode:vertical-rl;font:400 54px/1 var(--gyosho);color:#FFFBF2;-webkit-text-stroke:8px #A9402F;paint-order:stroke fill;white-space:nowrap}
+#th3 .tTier{position:absolute;left:12px;top:12px;background:#F7B500;color:#2B2B2B;border-radius:8px;padding:4px 12px;font-weight:700;font-size:16px;transform:rotate(-4deg)}
+#th3.t-key .tTier{background:#E7609E;color:#fff}
+#th3 .tBlack{position:absolute;inset:0;background:#17111f}
+#th3 .tInk{position:absolute;inset:0;width:100%;height:100%}
+#th3 .tBoss{position:absolute;left:0;right:0;bottom:8%;text-align:center;font:400 54px/1.15 var(--gyosho);color:#FFFBF2;-webkit-text-stroke:8px #17111f;paint-order:stroke fill}
+#th3 .tBoss small{display:block;font-size:22px;-webkit-text-stroke:5px #17111f}
+#th3 .tSkip{position:absolute;right:10px;top:10px;font-size:13px;font-weight:700;color:#2B2B2B;background:rgba(255,251,242,.85);border-radius:14px;padding:4px 12px}
+#thCatch{position:absolute;inset:0;z-index:65;cursor:pointer}
+body.wide #th3 .tKan{right:auto;left:7%;top:34%;font-size:76px}
+body.wide #th3 .tPill{left:14%;bottom:26%}
+body.wide #th3 .tName{right:22%}
+.sl3{position:absolute;width:0;height:0;z-index:31;pointer-events:none;perspective:800px;perspective-origin:0 0}
+.sl3 svg{position:absolute;left:-210px;top:-210px;width:420px;height:420px;overflow:visible;opacity:0}
+/* カード：選ぶと奥へ傾いて持ち上がる・長押しの大きなカードは指で傾く */
+body.fx3 #hand .card.sel{transform:perspective(420px) translateY(-14px) rotateX(12deg) scale(1.06);box-shadow:0 0 0 2.5px var(--soft-shu),0 14px 12px rgba(43,43,43,.28)}
+body.fx3.wide #hand .card:not(.sel):hover{transform:perspective(420px) translateY(-10px) rotateX(var(--rx,8deg)) rotateY(var(--ry,0deg));transition:none}
+.c3big{display:flex;justify-content:center;padding:14px 0 18px;perspective:900px;touch-action:none;cursor:grab}
+.c3big .card{zoom:2;flex:none;width:86px;height:118px;max-width:none;transform-style:preserve-3d;transform:rotateX(var(--rx,5deg)) rotateY(var(--ry,-9deg));box-shadow:0 8px 12px rgba(43,43,43,.3)}
+.c3big .card .cost{transform:translateZ(16px)}.c3big .card .cname{transform:translateZ(9px)}
+.c3big .card .cdesc,.c3big .card .ctype{transform:translateZ(6px)}
+.c3gl{position:absolute;inset:0;border-radius:8px;pointer-events:none;transform:translateZ(1px);background:linear-gradient(115deg,transparent 22%,rgba(255,240,190,.6) 38%,rgba(255,160,130,.28) 46%,rgba(150,190,255,.28) 54%,transparent 70%) var(--gx,35%) 0/260% 100%}
 </style>
 </head>
 <body>
@@ -1326,7 +1378,7 @@ const ENEMIES = {
   kamaitachi:{name:'鎌鼬',       kanji:'鼬', hp:38, rank:'zako',   pattern:[A(5,'切り裂き',3), A(5,'切り裂き',3), B(8,'旋風')]},
   onimusha:  {name:'鬼武者',     kanji:'鬼', hp:120, rank:'strong', pattern:[A(16,'金棒'), C('雄叫び'), A(30,'鬼の一撃',1,true), B(15,'構え')]},
   yukionna:  {name:'雪女',       kanji:'雪', hp:100, rank:'strong', pattern:[Object.assign(A(7,'吹雪',3), {status:'kogoe', n:1}), B(20,'氷の結界'), C('凍てつく息'), A(28,'絶対零度',1,true)]},
-  nue:       {name:'鵺',         kanji:'鵺', hp:220, rank:'boss', passive:'raimei', passiveText:'1ターンに6枚目のカードを使うと雷鳴で6ダメージ',  pattern:[A(18,'雷撃'), C('妖気'), A(12,'雷雲',3,true), A(10,'尾の蛇',2)]},
+  nue:       {name:'鵺',         kanji:'鵺', hp:200, rank:'boss', passive:'raimei', passiveText:'1ターンに6枚目のカードを使うと雷鳴で6ダメージ',  pattern:[A(18,'雷撃'), C('妖気'), A(12,'雷雲',3,true), A(10,'尾の蛇',2)]},
   // 第三幕　魔城
   gaikotsu:  {name:'骸骨武者',   kanji:'骸', hp:60, rank:'zako',   pattern:[A(15,'錆刀'), A(15,'錆刀'), B(14,'骨の盾')]},
   ookumo:    {name:'大蜘蛛',     kanji:'蜘', hp:55, rank:'zako',   pattern:[A(9,'毒牙',2), Object.assign(C('糸を張る'), {status:'ito', n:2}), A(26,'捕食',1,true)]},
@@ -1521,7 +1573,7 @@ function usePotion(i){
 }
 const initDeck = j => Array(5).fill(JOBS[j].basic).concat(['guard','guard','guard','guard','kiai']);
 /* 段位：職業ごとに10段階。1段目は今の難易度、クリアで次の段が開く */
-const GAME_VER = '12/18-7';
+const GAME_VER = '12/18-10';
 const DAN = ['入門','初伝','中伝','奥伝','目録','免許','皆伝','師範','宗家','天下無双'];
 const DAN_RULE = ['敵のHP-20%・攻撃-1（練習）','敵のHP-10%','いつもの難易度','強敵のHP+10%・敵が「大技」を溜め、「背水」になる','雑兵のHP+10%・「仲間を呼ぶ」「鼓舞」する敵','幕の主のHP+10%・攻撃に「弱体化」が付く','開始時の最大HP-5・「双子」の敵（同じターンに倒さないと蘇る）','休息の回復30%→25%・雑兵の攻撃+1','強敵・幕の主の攻撃+1・開始時に呪い「迷い」','開始時の小判0・幕の主のHP+20%・仕掛けが増える'];
 let danMax = load('bs2_dan', {});
@@ -2220,8 +2272,8 @@ function showUchikowashi(){
   };
   const finish = full => {
     if (!U.running) return; U.running = false; clearInterval(U.tm);
-    let g = Math.round(U.total / 4); if (full) g = Math.round(g * 1.5);
-    g = Math.min(300, g); RUN.gold = (RUN.gold || 0) + g; saveRun();
+    let g = Math.round(U.total / 5); if (full) g = Math.round(g * 1.5);
+    g = Math.min(240, g); RUN.gold = (RUN.gold || 0) + g; saveRun();
     msg.textContent = full ? '完全粉砕！' : 'そこまで！'; msg.className = 'ukMsg show';
     se(full ? 'win' : 'coin', .7); if (full) quake();
     setTimeout(() => {
@@ -2497,7 +2549,7 @@ function cpuIncoming(){
   const mult = PARTY_ATK[S.party.length - 1];
   let hits = [];
   alive().forEach(e => { const it = intentOf(e); if (it.k !== 'atk') return;
-    for (let h = 0; h < it.hits; h++) hits.push(Math.max(0, Math.round((it.v + (e.atkUp || 0)) * (e.enraged ? 1.5 : 1) * mult) + danAtk(S.rank) - (h === 0 ? e.weak || 0 : 0) - (S.P.kekkai || 0))); });
+    for (let h = 0; h < it.hits; h++) hits.push(Math.max(0, Math.ceil((Math.round((it.v + (e.atkUp || 0)) * (e.enraged ? 1.5 : 1) * mult) + danAtk(S.rank)) * dazeMult(e)) - (h === 0 ? e.weak || 0 : 0) - (S.P.kekkai || 0))); });
   hits.sort((a, b) => b - a);
   hits = hits.slice(S.P.bunshin || 0);           // 分身は大きい攻撃から身代わりになる
   return hits.reduce((a, b) => a + b, 0);
@@ -2772,7 +2824,9 @@ async function twinRevive(){
     if (db) db.classList.remove('reviveIn'); if (lb) lb.classList.remove('twinCast');
   }
 }
-const eAtkShown = (e, it) => Math.max(0, Math.round((it.v + (e.atkUp || 0)) * (e.enraged ? 1.5 : 1)) - (e.weak || 0));
+const BRK_ATK = .7;   // 崩れている敵の攻撃の威力（2026-12-18：「次の行動を失う」から「30%減」に変更）
+const dazeMult = e => e.broken ? BRK_ATK : 1;
+const eAtkShown = (e, it) => Math.max(0, Math.ceil(Math.round((it.v + (e.atkUp || 0)) * (e.enraged ? 1.5 : 1)) * dazeMult(e)) - (e.weak || 0));
 const patternOf = e => e.phase === 2 ? D(e).pattern2 : (e.pat || D(e).pattern);
 const intentOf = e => patternOf(e)[e.step % patternOf(e).length];
 const auraOf = e => e.hp > 0 && (intentOf(e).k === 'charge' || !!intentOf(e).charged);
@@ -3191,6 +3245,7 @@ async function enemyAct(e, opt = {}){
     for (let h = 0; h < it.hits; h++) {
       let d = Math.round((it.v + (e.atkUp || 0)) * PARTY_ATK[(S.party ? S.party.length : 1) - 1] * (e.enraged ? 1.5 : 1));
       d += danAtk(S.rank);
+      if (e.broken) d = Math.ceil(d * BRK_ATK);
       if (RUN && RUN.shirushi) d = Math.round(d * shirushiMult());
       if (first && e.weak) { d = Math.max(0, d - e.weak); if (opt.last !== false) e.weak = 0; }
       first = false;
@@ -3231,7 +3286,6 @@ function cardHTML(c, o = {}){
     <div class="cname">${d.name}</div><div class="ctype">${sub}</div><div class="cdesc">${d.desc}</div>${c.temp ? '<span class="tmp">閃</span>' : ''}</div>`;
 }
 function intentHTML(e){
-  if (e.broken) return `<span style="color:#B8860B">崩れ：次は動けない</span>`;
   const it = intentOf(e);
   const to = S.party && aliveMembers().length > 1 && it.k === 'atk' ? `<small class="toWho">→全員</small>` : '';
   if (it.k === 'atk') return intentHTML0(e, it) + to;
@@ -3239,8 +3293,9 @@ function intentHTML(e){
 }
 function intentHTML0(e, it){
   if (it.k === 'atk') {
-    const v = eAtkShown(e, it), v1 = Math.round((it.v + (e.atkUp || 0)) * (e.enraged ? 1.5 : 1));
+    const v = eAtkShown(e, it), v1 = Math.ceil(Math.round((it.v + (e.atkUp || 0)) * (e.enraged ? 1.5 : 1)) * dazeMult(e));
     let s = `次：${it.label} <b>⚔ ${it.hits > 1 ? `${v1}×${it.hits}` : v}</b>`;
+    if (e.broken) s += `<small style="color:#B8860B">崩れ：-30%</small>`;
     if (it.debuff) s += `<small>＋${it.debuff === 'hand' ? '次の手札-1' : '次のマナ-1'}</small>`;
     if (it.crush) s += '<b>・盾砕き</b>';
     if (it.status) s += `<small>＋${CARDS[it.status].name}</small>`;
@@ -3296,7 +3351,7 @@ function render(){
     if (D(e).pattern2) ec += `<span class="chip">${e.phase === 2 ? '第2形態' : 'HP50%で変化'}</span>`;
     { const ws = WEAK[e.key] || []; if (ws.length && e.hp > 0) { brkInit(e);
         const lab = ws.map(w => weakSeen(e.key, w) ? WEAK_LABEL[w] : '？').join('・');
-        ec += e.broken ? `<span class="chip brkC on">崩れ！ 被ダメ×1.5</span>` : `<span class="chip brkC">弱 ${lab} ${'◆'.repeat(Math.max(0, e.brk))}${'◇'.repeat(Math.max(0, e.brkMax - e.brk))}</span>`; } }
+        ec += e.broken ? `<span class="chip brkC on">崩れ！ 被ダメ×1.5・攻撃-30%</span>` : `<span class="chip brkC">弱 ${lab} ${'◆'.repeat(Math.max(0, e.brk))}${'◇'.repeat(Math.max(0, e.brkMax - e.brk))}</span>`; } }
     if (D(e).passive === 'raimei') ec += `<span class="chip taka">雷鳴：6枚目で6ダメ</span>`;
     if (e.atkUp) ec += `<span class="chip taka">攻+${e.atkUp}</span>`;
     // 仕掛けは、敵が1体なら札で、複数なら名前の横に小さな印で出す（文字がかぶらないように）
@@ -4027,7 +4082,7 @@ const GLOSSARY = [
   ['舞','この戦闘中ずっと、攻撃1回ごとのダメージと、ブロックを得るたびの量が、舞の値だけ増える。'],
   ['加護','自分のターン開始時に、加護1につきHP2回復する（1ターン目は除く）。加護は最大4まで。'],
   ['弱点','敵ごとに弱点（斬・連・毒・呪・式・神）がある。はじめは「？」で、一度突くと見破れて以後ずっと見える。'],
-  ['崩し','弱点を突くたびに敵の崩しゲージ（◆）が減り、0で崩れる。崩れた敵は受けるダメージ×1.5で、次の行動を失う。崩した側は追撃で1枚引く。崩れが解けるとゲージは1つ長くなる。'],
+  ['崩し','弱点を突くたびに敵の崩しゲージ（◆）が減り、0で崩れる。崩れた敵は、次に行動するまで受けるダメージ×1.5になり、その間の攻撃は威力が30%下がる。行動そのものは止まらない。崩した側は追撃で1枚引く。崩れが解けるとゲージは1つ長くなる。'],
   ['首級','強敵を倒すと得る。持つ数だけ敵の攻撃が強くなる（1つ+10%、最大+50%）。商人に差し出すと1つ40小判、幕の主を倒すと1つ50小判。HP25%以下で戦闘を終えると1つ落とす。'],
   ['窮地','HPが減るほど全員の閃きやすさが上がる（最大×2.5）。狂戦士の流派はHP50%以下でさらに×1.5。'],
   ['神気','祈りでためる力。神懸かり・天照などでまとめて解き放つ。'],
@@ -4072,7 +4127,7 @@ function unitDetailHTML(kind, i){
     if (e.weak) x += row('次の攻撃', '-' + e.weak, 'この敵の次の攻撃のダメージがこの値だけ減る。');
     if (e.poison) x += row('毒', e.poison, GL['毒']);
     if (e.curse) x += row('呪', e.curse, GL['呪']);
-    { const ws = WEAK[e.key] || []; if (ws.length) { brkInit(e); x += row('弱点', ws.map(w => weakSeen(e.key, w) ? WEAK_LABEL[w] : '？').join('・'), `弱点を突くと崩しゲージが減り、0で崩れる（受けるダメージ×1.5・次の行動を失う）。崩した側は追撃で1枚引く。まだ見破っていない弱点は「？」。手がかり：${ws.map(w => weakSeen(e.key, w) ? `${WEAK_LABEL[w]}＝${WEAK_HINT[w]}` : '見た目や性質から推測しよう').join('／')}。崩しゲージ ${e.broken ? 0 : e.brk}/${e.brkMax}`); } }
+    { const ws = WEAK[e.key] || []; if (ws.length) { brkInit(e); x += row('弱点', ws.map(w => weakSeen(e.key, w) ? WEAK_LABEL[w] : '？').join('・'), `弱点を突くと崩しゲージが減り、0で崩れる（受けるダメージ×1.5・次の行動が攻撃なら威力-30%）。崩した側は追撃で1枚引く。まだ見破っていない弱点は「？」。手がかり：${ws.map(w => weakSeen(e.key, w) ? `${WEAK_LABEL[w]}＝${WEAK_HINT[w]}` : '見た目や性質から推測しよう').join('／')}。崩しゲージ ${e.broken ? 0 : e.brk}/${e.brkMax}`); } }
     if (e.atkUp) x += row('攻撃', '+' + e.atkUp, '仲間に鼓舞されて、攻撃のダメージがこの値だけ増えている。');
     if (d.passiveText) x += row('特性', '', d.passiveText);
     if (d.pattern2) x += row(e.phase === 2 ? '第2形態' : '形態変化', '', e.phase === 2 ? '本気を出して、行動が変わっている。' : 'HPが50%を切ると第2形態になり、行動が変わる。');
@@ -4906,7 +4961,8 @@ applyLayout();
 
 /* ===== 弱点と崩し（12/16） =====
    敵ごとに弱点がある（はじめは「？」。一度突くと見破り、以後ずっと見える）。
-   弱点を突くたびに崩しゲージが1減り、0で「崩れ」：その敵は受けるダメージ×1.5、次の行動を失う。
+   弱点を突くたびに崩しゲージが1減り、0で「崩れ」：その敵は次に行動するまで受けるダメージ×1.5、攻撃の威力-30%。
+   （12/18まで「次の行動を失う」だったが強すぎたため変更。自動対戦では、崩しの効き目が前のおよそ半分）
    崩した側は追撃（1枚引く）。崩れが解けるとゲージは1つ長くなる（無限に崩せないように）。 */
 const WEAK_LABEL = {zan:'斬', ren:'連', doku:'毒', noroi:'呪', shiki:'式', kami:'神'};
 const WEAK_HINT = {zan:'剣士の攻撃', ren:'1枚で何度も当てる攻撃', doku:'毒を与える', noroi:'呪を与える', shiki:'式神を使う', kami:'巫女の攻撃・神気'};
@@ -4936,7 +4992,7 @@ function breakEnemy(e){
   const box = eBoxOf(e);
   floatAt(box, '崩れた！', '#F7B500'); fieldBanner('崩し！ 追撃', 'turn mine'); se('hitL', .8, {gap:0}); quake();
   try { drawN(1); } catch(err){}
-  addLog(`${eName(e)}が崩れた！ 受けるダメージ×1.5・次の行動を失う（追撃：1枚引く）`, 'flashTxt');
+  addLog(`${eName(e)}が崩れた！ 次に行動するまで、受けるダメージ×1.5・攻撃の威力-30%（追撃：1枚引く）`, 'flashTxt');
 }
 { const _rs = resolve; resolve = function(id, pre){
     const d = CARDS[id], tags = weakTags(id);
@@ -4957,14 +5013,12 @@ function breakEnemy(e){
 }
 // 崩れた敵は受けるダメージ×1.5
 { const _re = rawEnemy; rawEnemy = function(d, e){ e = e || tgt(); if (e && e.broken && d > 0) d = Math.ceil(d * 1.5); return _re.call(this, d, e); }; }
-// 崩れた敵は次の行動を失う（行動の予告はそのまま次の番へ持ち越す）
+// 崩れた敵も行動はするが、攻撃の威力は30%下がる。行動を終えると崩れが解ける
 { const _ea = enemyAct; enemyAct = async function(e, opt = {}){
-    if (e.broken) {
-      if (!opt.again) { addLog(`${eName(e)}は崩れて動けない！`, 'flashTxt'); floatAt(eBoxOf(e), '動けない', '#F7B500'); e.skipStep = true; }
-      if (opt.last !== false) { e.broken = false; e.brkMax += 1; e.brk = e.brkMax; }
-      return;
-    }
-    return _ea.apply(this, arguments);
+    const was = e.broken;
+    const r = await _ea.apply(this, arguments);
+    if (was && opt.last !== false) { e.broken = false; e.brkMax += 1; e.brk = e.brkMax; }
+    return r;
   };
 }
 
@@ -5135,6 +5189,222 @@ setInterval(() => {
     blink(); if (Math.random() < 0.2) setTimeout(blink, 260);
   });
 }, 250);
+
+/* ===== 奥行き演出（12/18-8）：閃き・カード・ボス登場 =====
+   ふだんの戦闘画面は今までどおり動かさない（背景が動くと酔うため）。
+   閃きとボス登場のあいだだけ、戦場の上に「紙の舞台」を重ねる。
+   舞台の絵 art/s3_* は、元の背景を奥の絵と地面に分け、正面からは元の絵と同じに見えるよう奥行きに置いたもの。 */
+const fx3Pref = () => load('bs2_fx3') || (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'soft' : 'full');
+const fx3On = () => fx3Pref() !== 'flat';
+const fx3Apply = () => document.body.classList.toggle('fx3', fx3On());
+fx3Apply();
+const TH = {P:800, FAR:-3200, cur:null};
+const TH_SET = {   // w=絵の幅（高さ600に換算） hy=視点の高さ back=奥の絵の範囲
+  a1:{w:400, hy:300, back:[-119.9,-71.9,639.8,467.6], props:[['left',-39.1,0,242.2,350,-1900],['right',289.1,58.6,150,297.6,-1500]]},
+  a2:{w:400, hy:380, back:[-119.9,-71.9,639.8,531.6], props:[]},
+  a3:{w:400, hy:300, back:[-119.9,-71.9,639.8,467.6], props:[['left',-39.1,62.5,179.7,296.9,-1800],['right',234.4,261.7,204.7,97.7,-2100]]},
+  a1w:{w:1066, hy:300, back:[-149.2,-71.4,1364.5,467.4], props:[]},
+  a2w:{w:1066, hy:372, back:[-149.2,-71.4,1364.5,524.8], props:[]},
+  a3w:{w:1066, hy:360, back:[-149.2,-71.4,1364.5,515.2], props:[]},
+};
+const TH_BOSS = ['daitengu','nue','dragon'];   // 迫ってくる時に使う大きな絵があるボス
+const thKey = () => 'a' + Math.min(3, Math.max(1, (RUN && RUN.act) || 1)) + (document.body.classList.contains('wide') ? 'w' : '');
+const thFiles = k => ['back','far','near'].concat(TH_SET[k].props.map(p => p[0])).map(n => `art/s3_${k}_${n}.webp`);
+const _thPre = {};
+function thPreload(list){ list.forEach(s => { if (s && !_thPre[s]) { const i = new Image(); i.src = s; _thPre[s] = i; } }); return Promise.all(list.filter(Boolean).map(s => _thPre[s].decode ? _thPre[s].decode().catch(() => {}) : 0)); }
+function theatre(){
+  const key = thKey(), C = TH_SET[key], P = TH.P, EX = C.w / 2, EY = C.hy, G = 600 - C.hy, soft = fx3Pref() === 'soft';
+  const field = $('#field'), root = document.createElement('div'); root.id = 'th3';
+  // 同じカメラの舞台を3枚重ねて、重なり順を確実にする：0=奥と地面 1=脇の物と影 2=人物
+  const layer = `<div class="tStage" style="width:${C.w}px;perspective-origin:${EX}px ${EY}px"><div class="tWorld" style="left:${EX}px;top:${EY}px"></div></div>`;
+  root.innerHTML = '<div class="tRays"><i></i></div>' + layer.repeat(3);
+  field.appendChild(root);
+  const stages = [...root.querySelectorAll('.tStage')], worlds = [...root.querySelectorAll('.tWorld')], K = z => (P - z) / P;
+  const add = (n, cls, html, css) => { const e = document.createElement('div'); e.className = cls; e.innerHTML = html; e.style.cssText = css; worlds[n].appendChild(e); return e; };
+  const img = n => `<img src="art/s3_${key}_${n}.webp" alt="">`;
+  const board = (n, name, x, y, w, h, z) => { const k = K(z); add(n, 'tSet', img(name), `width:${w}px;height:${h}px;transform:translate3d(${(x - EX) * k}px,${(y - EY) * k}px,${z}px) scale(${k})`); };
+  const floor = (name, xa, za, zb, w, h) => add(0, 'tSet', img(name), `width:${w}px;height:${h}px;transform:translate3d(${-xa}px,${G}px,${za}px) rotateX(90deg) scale(${2 * xa / w},${(zb - za) / h})`);
+  const wide = C.w > 500;
+  board(0, 'back', ...C.back, TH.FAR);
+  floor('far', wide ? 3000 : 1500, TH.FAR, -898, wide ? 1500 : 1000, 700); floor('near', wide ? 1800 : 700, -900, 160, wide ? 1500 : 1200, 860);
+  C.props.forEach(p => board(1, ...p));
+  let Sc, ox, oy; const fw = field.clientWidth, fh = field.clientHeight;
+  Sc = Math.max(fw / (C.w * .98), fh / 560); ox = (fw - C.w * Sc) / 2; oy = fh - 574 * Sc;
+  stages.forEach(e => e.style.transform = `translate(${ox}px,${oy}px) scale(${Sc})`);
+  const home = () => ({x:0, y:0, z:0, ry:0, rx:0, px:0, py:120, pz:-450, sp:2.6});
+  const T = {root, vis: fh / Sc, w: C.w, cam: home(), goal: home(), shake: 0, orbit: 0, soft, home, dead: false};
+  // 立ち絵：x=正面から見た横位置 z=奥行き size=正面から見た大きさ
+  T.unit = (x, z, size, srcs) => {
+    const k = K(z), s = size * k / 240, X = (x - EX) * k;
+    const sh = add(1, 'tShade', '', `width:${size * k * .7}px;height:${size * k * .3}px;transform:translate3d(${X - size * k * .35}px,${G - 1.5}px,${z - size * k * .13}px) rotateX(90deg)`);
+    const e = add(2, 'tUnit', `<div class="tBody">${srcs.map(a => `<img src="${a}" alt="">`).join('')}</div>`, `transform:translate3d(${X}px,${G}px,${z}px) scale(${s})`);
+    const body = e.firstChild, ims = [...body.children]; ims[0].classList.add('on');
+    return {body, sh, X, z, h: size * k, show: n => ims.forEach((m, i) => m.classList.toggle('on', i === n))};
+  };
+  // 人物uを、画面の(sx,sy)の位置に寄せて映す
+  T.look = (u, zoom, ry, sx, sy, sp) => { const py = G - u.h * .45, k = (P - u.z - zoom) / P;
+    return {x:((sx * fw - ox) / Sc - EX) * k - u.X, y:((sy * fh - oy) / Sc - EY) * k - py, z:zoom, ry, rx:-1, px:u.X, py, pz:u.z, sp}; };
+  let last = performance.now();
+  const frame = t => {
+    if (T.dead) return;
+    const dt = Math.min(.05, (t - last) / 1000); last = t;
+    const f = 1 - Math.exp(-T.goal.sp * dt), c = T.cam; for (const k of ['x','y','z','ry','rx','px','py','pz']) c[k] += (T.goal[k] - c[k]) * f;
+    T.shake *= Math.exp(-8 * dt); const q = soft ? 0 : T.shake * .5, j = () => (Math.random() * 2 - 1) * q, m = soft ? .3 : 1;
+    const ry = (c.ry + (T.orbit ? Math.sin((t - T.orbit) / 3200) * 8 : 0)) * m;
+    const tr = `translate3d(${c.x + j()}px,${c.y + j()}px,${c.z}px) translate3d(${c.px}px,${c.py}px,${c.pz}px) rotateX(${c.rx * m}deg) rotateY(${ry}deg) translate3d(${-c.px}px,${-c.py}px,${-c.pz}px)`;
+    worlds.forEach(w => w.style.transform = tr);
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+  T.add = (cls, html) => { const e = document.createElement('div'); e.className = cls; e.innerHTML = html || ''; root.appendChild(e); return e; };
+  // 画面のどこを押しても進む／飛ばせる
+  const ct = document.createElement('div'); ct.id = 'thCatch'; $('#app').appendChild(ct);
+  let onTap = null; ct.onclick = () => { if (onTap) onTap(); };
+  T.tap = ms => new Promise(r => { let to; const done = () => { onTap = null; clearTimeout(to); r(); }; onTap = done; if (ms) to = setTimeout(done, ms); });
+  T.onTap = fn => { onTap = fn; };
+  T.close = () => { if (T.closed) return; T.closed = true; ct.remove(); if (TH.cur === T) TH.cur = null; root.classList.add('out'); setTimeout(() => { T.dead = true; root.remove(); }, 240); };
+  TH.cur = T;
+  return T;
+}
+// 演出中はキー操作も「押す」と同じ扱いにする
+document.addEventListener('keydown', e => { if (!TH.cur) return; e.stopImmediatePropagation(); e.preventDefault(); if (!e.repeat && /^(Enter| |Escape|[0-9])$/.test(e.key)) { const c = document.getElementById('thCatch'); if (c) c.click(); } }, true);
+
+/* ---- 斬撃：筆の弧が、敵の奥から手前へ抜ける ---- */
+function arc3(a, b, c){
+  let h = '';
+  const one = (r, w, f, t, col) => {
+    const p = (q, u) => { const g = (f + (t - f) * u) * Math.PI / 180; return (210 + Math.cos(g) * q).toFixed(1) + ' ' + (250 + Math.sin(g) * q * .62).toFixed(1); }, o = [], n = [];
+    for (let i = 0; i <= 24; i++) { const u = i / 24, k = w * Math.sin(Math.PI * Math.pow(u, .6)) * (i % 5 ? 1 : .9); o.push(p(r + k / 2, u)); n.unshift(p(r - k / 2, u)); }
+    h += `<path d="M${o.concat(n).join('L')}Z" fill="${col}"/>`;
+  };
+  one(212, 40, 170, 372, a); one(206, 22, 178, 366, b); one(200, 9, 186, 360, c);
+  for (let i = 0; i < 7; i++) one(168 + Math.random() * 78, 2 + Math.random() * 4, 176 + Math.random() * 74, 300 + Math.random() * 72, [a, b, a, c][i % 4]);
+  return `<svg viewBox="0 0 420 420">${h}</svg>`;
+}
+function slash3(target, n, tier){
+  const f = $('#field'); if (!f || !target) return;
+  const a = f.getBoundingClientRect(), r = target.getBoundingClientRect(); if (!a.width || !r.width) return;
+  const L = document.createElement('div'); L.className = 'sl3';
+  L.style.left = (r.left + r.width / 2 - a.left) / a.width * f.clientWidth + 'px'; L.style.top = (r.top + r.height / 2 - a.top) / a.height * f.clientHeight + 'px';
+  f.appendChild(L);
+  const cols = tier === 'key' ? [['#17111f','#E7609E','#FFFBF2'],['#17111f','#F7B500','#FFFBF2'],['#E8452F','#F7B500','#FFFBF2']] : [['#17111f','#E8452F','#FFD75A'],['#17111f','#3D63A6','#FFFBF2'],['#E8452F','#F7B500','#FFFBF2']];
+  const rot = n === 1 ? [-12] : [-12, 150, 38], soft = fx3Pref() === 'soft', s = Math.max(.7, r.width / a.width * f.clientWidth / 175);
+  for (let i = 0; i < n; i++) {
+    L.insertAdjacentHTML('beforeend', arc3(...cols[n === 1 ? 2 : i])); const e = L.lastElementChild, R = rot[i], t = (x, y, z, k, d) => ({transform:`translate3d(${x}px,${y}px,${z}px) rotate(${d}deg) scale(${k * s})`});
+    e.animate([{...t(0, 0, -900, .5, R - 50), opacity:0}, {...t(0, 0, 0, 1, R), opacity:1, offset:.35}, {...t(40, 14, soft ? 60 : 260, 1.1, R + 12), opacity:1, offset:.7}, {...t(110, 30, soft ? 90 : 430, 1.15, R + 20), opacity:0}], {duration:620, delay:i * 150, easing:'cubic-bezier(.3,.6,.4,1)', fill:'both'});
+  }
+  setTimeout(() => L.remove(), 700 + n * 150);
+}
+
+/* ---- 閃き：時が止まり、カメラが回り込む → もう一度押すと技が出る ---- */
+{ const _sf = showFlash; showFlash = function(id, isNew){
+    if (!fx3On() || TH.cur) return _sf(id, isNew);
+    try { return flash3(id, isNew); } catch(e){ if (TH.cur) TH.cur.close(); return _sf(id, isNew); }
+  }; }
+async function flash3(id, isNew){
+  const d = CARDS[id], seal = $('#playerSeal'), big = d.cls === 'key' || d.cls === 'upper';
+  bgmDuck(3200); clearTimeout(seal && seal._poseT);
+  const T = theatre(), W = T.w, wide = W > 500;
+  T.root.classList.add('stop', 't-' + d.cls);
+  const u = T.unit(W * (wide ? .78 : .73), -260, Math.min(185, T.vis * .52), [artSrc(JOB_ART[curJob()], 'flash')]);
+  T.cam = T.look(u, 60, 0, wide ? .7 : .66, .62, 4); T.goal = T.look(u, 330, 0, .5, wide ? .56 : .6, 4); T.orbit = performance.now(); T.shake = 8;
+  u.body.animate([{transform:'scale(1.2)'}, {transform:'none'}], {duration:280, easing:'cubic-bezier(.2,1.6,.4,1)'});
+  if (!se(big ? 'flashbig' : 'flash', .85)) sfxFlash(d.cls); quake();
+  const kan = T.add('tKan', '閃いた！'), pill = T.add('tPill', 'もう一度押す');
+  kan.animate([{transform:'scale(2.6) rotate(-6deg)', opacity:0}, {transform:'scale(.94) rotate(-3deg)', opacity:1, offset:.7}, {transform:'rotate(-3deg)'}], {duration:380});
+  await sleep(450); await T.tap();
+  kan.remove(); pill.remove(); T.orbit = 0; T.goal = T.look(u, 180, -4, wide ? .3 : .24, .64, 3);
+  if (big) se('flashbig', .8); else sfxReveal(d.cls);
+  const fl = T.add('tFlip', `<div class="tCard"><div>${cardHTML({id})}</div><div class="tBack">閃</div></div>`).firstElementChild;
+  fl.animate([{transform:`translate3d(-60px,90px,-500px) rotateY(${T.soft ? 180 : 900}deg) scale(.4)`}, {transform:'translate3d(0,0,90px) rotateY(-14deg)', offset:.8}, {transform:'none'}], {duration:820, easing:'cubic-bezier(.2,.7,.3,1)'});
+  await T.tap(780);
+  addLog(`閃き【${d.name}】${d.desc}${isNew ? '（閃き帳に記された）' : ''}`, 'flashTxt');
+  if (big) T.add('tTier', (d.cls === 'key' ? '激熱' : '熱') + 'の閃き');
+  const nm = T.add('tName', d.name); if (d.name.length > 5) nm.style.fontSize = '42px';
+  nm.animate([{transform:'scale(2.2)', opacity:0}, {transform:'none', opacity:1}], {duration:220, easing:'ease-in'}); T.shake = d.cls === 'key' ? 14 : 6; if (d.cls === 'key') quake();
+  await T.tap(1300);
+  T.close(); try { render(); } catch(e){}
+  setPose(seal, 'attack', 800); await sleep(140);
+  const kind = fxKindOf(d), e = tgt(), box = e && eBoxOf(e);
+  if (kind === 'slash' && d.type === 'atk' && box) { slash3(box.querySelector('.eSeal') || box, Math.min(3, +((d.desc.match(/×(\d)/) || [])[1] || 1)), d.cls); await sleep(240); }
+  else fxPlay(kind, big);
+}
+
+/* ---- ボス登場：奥から地響きとともに迫る（押すと飛ばせる） ---- */
+function splat3(svg, cx, cy, r){
+  const R = (a, b) => a + Math.random() * (b - a), p = [], k = 14; let d = '', dots = '';
+  for (let i = 0; i < k; i++) { const a = i / k * 6.283, q = r * R(.82, 1.12); p.push([cx + Math.cos(a) * q, cy + Math.sin(a) * q]); }
+  p.forEach((a, i) => { const b = p[(i + 1) % k], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; d += i ? 'Q' + a + ' ' + m : 'M' + m; }); d += 'Q' + p[0] + ' ' + [(p[0][0] + p[1][0]) / 2, (p[0][1] + p[1][1]) / 2];
+  for (let i = 0; i < 12; i++) { const l = r * R(1.2, 2.1), w = r * R(.05, .14); dots += `<g transform="translate(${cx} ${cy}) rotate(${R(0, 360)})"><path d="M${r * .7} ${-w * 1.6}Q${r} ${-w * .3} ${l} ${-w}A${w} ${w} 0 0 1 ${l} ${w}Q${r} ${w * .3} ${r * .7} ${w * 1.6}Z"/><circle cx="${l + r * R(.2, .6)}" cy="0" r="${w * R(.4, 1)}"/></g>`; }
+  const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.innerHTML = `<path d="${d}"/>${dots}`; g.setAttribute('fill', '#17111f'); g.style.transformOrigin = `${cx}px ${cy}px`; svg.appendChild(g);
+  g.animate([{transform:'scale(.1)', opacity:1}, {transform:'scale(1.08)', opacity:1, offset:.08}, {transform:'scale(1)', opacity:1, offset:.55}, {transform:'translateY(26px) scale(1,1.15)', opacity:0}], {duration:1700, easing:'ease-out', fill:'forwards'});
+}
+async function bossIntro(){
+  const e = S.Es[0], ch = e.key; if (!ART[ch]) return;
+  const T = theatre(), W = T.w, wide = W > 500, atk = TH_BOSS.includes(ch) ? `art/s3_${ch}.webp` : artSrc(ch, 'attack'), idle = artSrc(ch, 'idle');
+  const black = T.add('tBlack'), skip = T.add('tSkip', '押すと飛ばす');
+  T.onTap(() => T.close());
+  await Promise.race([thPreload(thFiles(thKey()).concat(atk, idle)), sleep(2500)]); if (T.closed) return;
+  const u = T.unit(W * .3, -680, Math.min(280, T.vis * .72), [idle, atk]), b = u.body, at = (z, y = 0, r = 0) => `translate3d(0,${y}px,${z}px) rotate(${r}deg)`;
+  T.cam = T.goal = T.look(u, -120, -2, .36, .6, 3); T.cam = {...T.cam}; u.sh.style.display = 'none';
+  const far = [-2300, -1600, -950, -400], sy = wide ? .58 : .6; b.style.transform = at(far[0]); b.style.filter = 'brightness(.12)';
+  black.animate([{opacity:1}, {opacity:0}], {duration:600, fill:'forwards'}); await sleep(450); if (T.closed) return;
+  T.goal = {...T.goal, sp:2.2};
+  for (let i = 1; i < 4; i++) {
+    b.animate([{transform:at(far[i - 1])}, {transform:at((far[i - 1] + far[i]) / 2, -34, i % 2 ? 3 : -3), offset:.55}, {transform:at(far[i])}], {duration:400, easing:'ease-in'}); b.style.transform = at(far[i]);
+    await sleep(400); if (T.closed) return;
+    b.style.filter = `brightness(${[0, .25, .45, .7][i]})`; T.shake = 5 + i * 4; se('taikoFoe', .35 + i * .15, {gap:0}); await sleep(200); if (T.closed) return;
+  }
+  await sleep(200); if (T.closed) return;
+  b.style.filter = ''; T.goal = T.look(u, 60, 3, .43, sy, 7); const max = T.soft ? 120 : 600;
+  b.animate([{transform:at(-400)}, {transform:at(-520, 0, -3), offset:.25}, {transform:at(max, 10, 2), offset:.6}, {transform:at(max - 30, 10, -1), offset:.82}, {transform:at(0)}], {duration:1450, easing:'ease-in-out'}); b.style.transform = '';
+  await sleep(380); u.show(1); await sleep(400); if (T.closed) return;
+  T.shake = 24; se('hitL', .8, {gap:0}); quake();
+  const ink = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); ink.setAttribute('class', 'tInk'); const vw = wide ? 1000 : 400; ink.setAttribute('viewBox', `0 0 ${vw} 400`); ink.setAttribute('preserveAspectRatio', 'xMidYMid slice'); T.root.insertBefore(ink, skip);
+  [[.17,80,52],[.84,120,44],[.73,320,60],[.15,310,36],[.5,40,28]].forEach(a => splat3(ink, a[0] * vw, a[1], a[2]));
+  await sleep(600); if (T.closed) return;
+  u.show(0); u.sh.style.display = '';
+  const nm = T.add('tBoss'); nm.innerHTML = `<small>${ACTS[((RUN && RUN.act) || 1) - 1].name}の主</small>${D(e).name}`;
+  nm.animate([{opacity:0, transform:'scale(2.4)'}, {opacity:1, transform:'none'}], {duration:260, easing:'ease-in'}); T.shake = 10; se('taiko', .7, {gap:0});
+  await sleep(500); if (T.closed) return;
+  T.goal = {...T.home(), sp:2.6}; await sleep(1150); T.close();
+}
+{ const seen = {bid:null};
+  const _rs = resumeBattle; resumeBattle = function(){ if (RUN && RUN.battle) seen.bid = RUN.battle.bid; return _rs.apply(this, arguments); };
+  const _r3 = render; render = function(){
+    _r3.apply(this, arguments);
+    if (!S || !S.bid || seen.bid === S.bid) return;
+    seen.bid = S.bid;
+    if (!fx3On()) return;
+    thPreload([artSrc(JOB_ART[curJob()], 'flash')].concat(thFiles(thKey())));
+    if (S.rank === 'boss' && (S.turnNo || 0) <= 1 && !S.over && !TH.cur) bossIntro().catch(() => { if (TH.cur) TH.cur.close(); });
+  };
+}
+
+/* ---- カード：長押しの説明で大きく見せ、指でなぞると傾いて光る ---- */
+function tilt3(c, x, y, a){ if (fx3Pref() === 'soft') a *= .5; c.style.setProperty('--ry', ((x - .5) * 2 * a).toFixed(1) + 'deg'); c.style.setProperty('--rx', ((.5 - y) * 2 * a).toFixed(1) + 'deg'); c.style.setProperty('--gx', (x * 100).toFixed(0) + '%'); }
+{ const _sd = showDetail; showDetail = function(id){
+    _sd(id); if (!fx3On()) return;
+    const box = $('#detail .box'), c = box && box.querySelector('.head .card'); if (!c) return;
+    const w = document.createElement('div'); w.className = 'c3big'; w.appendChild(c); c.insertAdjacentHTML('beforeend', '<i class="c3gl"></i>'); c.removeAttribute('data-cid');
+    box.insertBefore(w, box.firstChild); w.onclick = e => { if (e.target.closest('.card')) e.stopPropagation(); };
+    box.querySelector('.close').textContent = 'カードはなぞると傾く　ほかをタップで閉じる';
+    c.animate([{transform:'translateY(50px) rotateY(-70deg) scale(.5)'}, {transform:'rotateX(5deg) rotateY(-9deg)'}], {duration:320, easing:'ease-out'});
+  }; }
+document.addEventListener('pointermove', e => {
+  const c = document.querySelector('#detail.open .c3big .card');
+  if (c) { const r = c.parentNode.getBoundingClientRect(), w = r.height * .7, lim = v => Math.max(-.15, Math.min(1.15, v)); tilt3(c, lim((e.clientX - (r.left + r.width / 2 - w / 2)) / w), lim((e.clientY - r.top) / r.height), 24); return; }
+  if (e.pointerType !== 'mouse' || !document.body.classList.contains('wide') || !fx3On()) return;
+  const h = e.target.closest && e.target.closest('#hand .card'); if (!h) return;
+  const r = h.getBoundingClientRect(); tilt3(h, (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height, 14);
+}, {passive:true});
+
+/* ---- 設定：演出の強さ ---- */
+{ const _ss = showSettings; showSettings = function(back){
+    _ss(back); const seg = $('#layoutSeg'); if (!seg) return;
+    seg.insertAdjacentHTML('afterend', `<h3>閃き・ボス登場・カードの演出</h3><div class="seg" id="fx3Seg">${[['full','立体'],['soft','ひかえめ'],['flat','平面']].map(([v, l]) => `<button data-f="${v}" class="${fx3Pref() === v ? 'on' : ''}">${l}</button>`).join('')}</div>`);
+    document.querySelectorAll('#fx3Seg button').forEach(b => b.onclick = () => { save('bs2_fx3', b.dataset.f); fx3Apply(); showSettings(back); });
+  }; }
 </script>
 <script>
 /* アプリとして置いたときはオフラインでも遊べるようにする（claude.ai上では動かないので何もしない） */
