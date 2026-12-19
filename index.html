@@ -5,6 +5,18 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>戦人嵯峨（バトラーサガ）</title>
 <meta name="claude:search" content="和風のデッキ構築カードバトル「戦人嵯峨（バトラーサガ）」。カードで敵と戦い、地図の道を選んで三幕を登るローグライクで、戦闘中に新しい技を「閃く」ことがある。墨絵のちびキャラと和紙の画面。スマホの縦画面とPCの横画面で遊べる。Slay the Spire風。">
+<meta name="description" content="戦いの最中に、新しい技を「閃く」。和風の墨絵で描くデッキ構築カードバトル。ブラウザで今すぐ無料で遊べます。最大4人の協力プレイにも対応。">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="戦人・嵯峨（バトラーサガ）">
+<meta property="og:title" content="戦人・嵯峨（バトラーサガ）｜閃き × 和風デッキ構築">
+<meta property="og:description" content="戦いの最中に、新しい技を「閃く」。和風の墨絵で描くデッキ構築カードバトル。ブラウザで今すぐ無料で遊べます。最大4人の協力プレイにも対応。">
+<meta property="og:url" content="https://inago3.github.io/battler-saga/">
+<meta property="og:image" content="https://inago3.github.io/battler-saga/ogp.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="古竜との戦いの最中に、剣士が新しい技を閃いた瞬間の墨絵">
+<meta property="og:locale" content="ja_JP">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
@@ -974,6 +986,7 @@ body.fx3.wide #hand .card:not(.sel):hover{transform:perspective(420px) translate
 .c3big .card .cost{transform:translateZ(16px)}.c3big .card .cname{transform:translateZ(9px)}
 .c3big .card .cdesc,.c3big .card .ctype{transform:translateZ(6px)}
 .c3gl{position:absolute;inset:0;border-radius:8px;pointer-events:none;transform:translateZ(1px);background:linear-gradient(115deg,transparent 22%,rgba(255,240,190,.6) 38%,rgba(255,160,130,.28) 46%,rgba(150,190,255,.28) 54%,transparent 70%) var(--gx,35%) 0/260% 100%}
+.fbLink{display:block;text-align:center;text-decoration:none}
 </style>
 </head>
 <body>
@@ -1573,7 +1586,7 @@ function usePotion(i){
 }
 const initDeck = j => Array(5).fill(JOBS[j].basic).concat(['guard','guard','guard','guard','kiai']);
 /* 段位：職業ごとに10段階。1段目は今の難易度、クリアで次の段が開く */
-const GAME_VER = '12/18-10';
+const GAME_VER = '12/19-1';
 const DAN = ['入門','初伝','中伝','奥伝','目録','免許','皆伝','師範','宗家','天下無双'];
 const DAN_RULE = ['敵のHP-20%・攻撃-1（練習）','敵のHP-10%','いつもの難易度','強敵のHP+10%・敵が「大技」を溜め、「背水」になる','雑兵のHP+10%・「仲間を呼ぶ」「鼓舞」する敵','幕の主のHP+10%・攻撃に「弱体化」が付く','開始時の最大HP-5・「双子」の敵（同じターンに倒さないと蘇る）','休息の回復30%→25%・雑兵の攻撃+1','強敵・幕の主の攻撃+1・開始時に呪い「迷い」','開始時の小判0・幕の主のHP+20%・仕掛けが増える'];
 let danMax = load('bs2_dan', {});
@@ -5405,6 +5418,16 @@ document.addEventListener('pointermove', e => {
     seg.insertAdjacentHTML('afterend', `<h3>閃き・ボス登場・カードの演出</h3><div class="seg" id="fx3Seg">${[['full','立体'],['soft','ひかえめ'],['flat','平面']].map(([v, l]) => `<button data-f="${v}" class="${fx3Pref() === v ? 'on' : ''}">${l}</button>`).join('')}</div>`);
     document.querySelectorAll('#fx3Seg button').forEach(b => b.onclick = () => { save('bs2_fx3', b.dataset.f); fx3Apply(); showSettings(back); });
   }; }
+
+/* ===== 感想フォーム（12/19）：終了画面と設定から開く。進んだ所だけを自動で入れる（個人の情報は送らない） ===== */
+const FEEDBACK_URL = 'https://docs.google.com/forms/d/e/1FAIpQLScnK3F3MqNh_z60KpXg_chgGCHk2wiMkLTEIgo1tbH24PXhoA/viewform';
+const feedbackLink = where => `<a class="btn sub fbLink" href="${FEEDBACK_URL}?usp=pp_url&entry.1481192568=${encodeURIComponent(where)}" target="_blank" rel="noopener">📝 感想を送る（1分・匿名）</a>`;
+{ const _er = endRun; endRun = function(win){
+    const where = [win ? '踏破' : `${floorLabel()}で力尽きた`, danLabel(curJob(), danLv()), '版 ' + GAME_VER].join('／');
+    _er(win);
+    const b = $('#eShare'); if (b) b.insertAdjacentHTML('afterend', feedbackLink(where));
+  }; }
+{ const _ss2 = showSettings; showSettings = function(back){ _ss2(back); const b = $('#sTut'); if (b) b.insertAdjacentHTML('beforebegin', feedbackLink('設定画面から／版 ' + GAME_VER)); }; }
 </script>
 <script>
 /* アプリとして置いたときはオフラインでも遊べるようにする（claude.ai上では動かないので何もしない） */
