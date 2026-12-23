@@ -1225,11 +1225,50 @@ const CARDS = {
   kiyomizu:{name:'浄めの水',   cost:1, type:'skill', cls:'sup', line:'norito',  lock:3, ally:true, desc:'選んだ味方のHP4回復 加護+1'},
   hamayumi:{name:'破魔弓',     cost:2, type:'atk',   cls:'sup', line:'norito',  lock:4, desc:'12ダメージ 加護があればHP3回復'},
   amakudari:{name:'天降り',    cost:1, type:'skill', cls:'sup', line:'kamioroshi', lock:5, desc:'神気+2 神気5以上なら1枚引く'},
+  /* ===== 僧（12/23 追加）：読経・禅・功徳の3系統 ===== */
+  shakujo: {name:'錫杖',       cost:1, type:'atk',   cls:'basic', job:'sou', desc:'6ダメージ'},
+  dokyou:  {name:'読経',       cost:1, type:'skill', cls:'sup', line:'dokyo', desc:'経+2'},
+  mokugyo: {name:'木魚',       cost:1, type:'atk',   cls:'sup', line:'dokyo', desc:'5ダメージ 経+1'},
+  nenju:   {name:'念珠',       cost:0, type:'skill', cls:'sup', line:'dokyo', desc:'経+1'},
+  goma:    {name:'護摩',       cost:1, type:'def',   cls:'sup', line:'dokyo', desc:'ブロック+6 経+1'},
+  zazen:   {name:'座禅',       cost:1, type:'skill', cls:'sup', line:'zen',   desc:'禅+1 ブロック+4'},
+  kyosaku: {name:'警策',       cost:1, type:'atk',   cls:'sup', line:'zen',   desc:'7ダメージ 禅があれば1枚引く'},
+  mushin:  {name:'無心',       cost:0, type:'skill', cls:'sup', line:'zen',   desc:'禅+1'},
+  mokunen: {name:'黙念',       cost:1, type:'def',   cls:'sup', line:'zen',   desc:'ブロック+7'},
+  fuse:    {name:'布施',       cost:1, type:'def',   cls:'sup', line:'kudoku', ally:true, desc:'選んだ味方にブロック+6 功徳+1'},
+  takuhatsu:{name:'托鉢',      cost:1, type:'skill', cls:'sup', line:'kudoku', desc:'功徳+1 1枚引く'},
+  jihi:    {name:'慈悲',       cost:1, type:'skill', cls:'sup', line:'kudoku', ally:true, desc:'選んだ味方のHP4回復 功徳+1'},
+  houben:  {name:'方便',       cost:1, type:'atk',   cls:'sup', line:'kudoku', desc:'6ダメージ 功徳+1'},
+  meishaku:{name:'鳴錫',       cost:1, type:'atk',   cls:'flash', job:'sou', from:'shakujo', desc:'4ダメージ×2 経+1', hint:'同じターンに2枚目以降の錫杖を使う'},
+  gouma:   {name:'降魔',       cost:1, type:'atk',   cls:'flash', job:'sou', from:'shakujo', desc:'9ダメージ 禅+1', hint:'禅2以上で錫杖を使う'},
+  hyakuhachi:{name:'百八の鐘', cost:2, type:'atk',   cls:'upper', job:'sou', from:'meishaku', desc:'5ダメージ×3 経+2', hint:'強敵・ボス戦で鳴錫を使う'},
+  shingyo: {name:'般若心経',   cost:1, type:'skill', cls:'key', line:'dokyo', from:'dokyou', exhaust:true, desc:'経を2倍', hint:'経3以上で読経を使う'},
+  shingon: {name:'真言',       cost:2, type:'atk',   cls:'key', line:'dokyo', from:'mokugyo', desc:'敵全体に経×3のダメージ', hint:'経4以上で木魚を使う'},
+  satori:  {name:'悟り',       cost:0, type:'skill', cls:'key', line:'zen',   from:'zazen', desc:'禅を全て使い、禅1につき1枚引く（最大5枚）。禅3以上ならマナ+2', hint:'禅3以上で座禅を使う'},
+  ikkatsu: {name:'一喝',       cost:1, type:'atk',   cls:'key', line:'zen',   from:'kyosaku', desc:'禅×6のダメージ 禅を全て使う', hint:'禅4以上で警策を使う'},
+  senju:   {name:'千手観音',   cost:2, type:'atk',   cls:'key', line:'kudoku', from:'houben', desc:'3ダメージ×功徳（最大10回）', hint:'功徳5以上で方便を使う'},
+  daijihi: {name:'大慈悲',     cost:1, type:'skill', cls:'key', line:'kudoku', from:'jihi', desc:'全員のHPを功徳×2回復 功徳を半分使う', hint:'功徳4以上で慈悲を使う'},
+  kanro:   {name:'甘露',       cost:1, type:'atk',   cls:'flash', job:'sou', from:'shakujo', minDan:6, ally:true, desc:'7ダメージ 選んだ味方のHP4回復 功徳+1', hint:'功徳2以上で錫杖を使う'},
+  kongousho:{name:'金剛杵',    cost:1, type:'def',   cls:'flash', job:'sou', from:'shakujo', minDan:6, desc:'ブロック+10 禅+1', hint:'敵が力を溜めているときに錫杖を使う'},
+  niou:    {name:'仁王立ち',   cost:2, type:'def',   cls:'upper', job:'sou', from:'kongousho', minDan:6, desc:'ブロック+16 禅+2', hint:'強敵・ボス戦で金剛杵を使う'},
+  bonshou: {name:'梵鐘',       cost:1, type:'atk',   cls:'key', line:'dokyo', from:'nenju', minDan:6, desc:'敵全体に6ダメージ 経+2', hint:'敵が2体以上のときに念珠を使う'},
+  kaji:    {name:'加持',       cost:1, type:'def',   cls:'key', line:'dokyo', from:'goma', minDan:6, desc:'ブロック+経×3（経は減らない）', hint:'経3以上で護摩を使う'},
+  shikan:  {name:'只管打坐',   cost:1, type:'skill', cls:'key', line:'zen',   from:'mushin', minDan:6, desc:'禅+3', hint:'禅2以上で無心を使う'},
+  fudoumyou:{name:'不動明王',  cost:1, type:'def',   cls:'key', line:'zen',   from:'mokunen', minDan:6, desc:'ブロック+禅×4（禅は減らない）', hint:'禅3以上で黙念を使う'},
+  ekou:    {name:'回向',       cost:1, type:'def',   cls:'key', line:'kudoku', from:'fuse', minDan:6, desc:'全員にブロック+功徳×2', hint:'功徳3以上で布施を使う'},
+  nehan:   {name:'涅槃',       cost:1, type:'skill', cls:'key', line:'kudoku', from:'takuhatsu', minDan:6, exhaust:true, desc:'功徳+3 2枚引く', hint:'功徳4以上で托鉢を使う'},
+  nenbutsu:{name:'念仏',       cost:1, type:'skill', cls:'sup', line:'dokyo', lock:1, desc:'経+2 1枚引く'},
+  kaihou:  {name:'回峰行',     cost:1, type:'skill', cls:'sup', line:'zen',   lock:2, desc:'禅+1 2枚引く'},
+  kuyou:   {name:'供養',       cost:1, type:'def',   cls:'sup', line:'kudoku', lock:3, desc:'ブロック+7 功徳+1'},
+  naginata:{name:'薙刀',       cost:2, type:'atk',   cls:'sup', job:'sou',    lock:4, desc:'敵全体に8ダメージ'},
+  gomadan: {name:'護摩壇',     cost:2, type:'atk',   cls:'sup', line:'dokyo', lock:5, desc:'10ダメージ 経+2'},
+  shoumyou:{name:'声明',       cost:1, type:'skill', cls:'sup', job:'sou', coop:true, desc:'全員にブロック+4 経+1'},
+  gassho:  {name:'合掌',       cost:1, type:'skill', cls:'sup', job:'sou', coop:true, desc:'全員のHPを3回復 功徳+1'},
   kagami:  {name:'鏡返し',     cost:1, type:'atk',   cls:'key', line:'wall',    from:'ukenagashi', desc:'今のブロックと同じ値のダメージ', hint:'反撃が発動した後に受け流しを使う'},
 };
 const CLS_LABEL = {basic:'基本', gen:'汎用', sup:'支え', flash:'閃き', upper:'閃き・上位', key:'閃き・要', curse:'呪い', status:'状態異常'};
-const LINE_LABEL = {kensei:'剣聖', berserk:'狂戦士', wall:'剛壁', kage:'影', haya:'疾', maboroshi:'幻', shiki:'式', kekkai:'結界', juso:'呪', kagura:'神楽', norito:'祝詞', kamioroshi:'神降ろし'};
-const LINE_JOB = {kensei:'kenshi', berserk:'kenshi', wall:'kenshi', kage:'shinobi', haya:'shinobi', maboroshi:'shinobi', shiki:'onmyo', kekkai:'onmyo', juso:'onmyo', kagura:'miko', norito:'miko', kamioroshi:'miko'};
+const LINE_LABEL = {kensei:'剣聖', berserk:'狂戦士', wall:'剛壁', kage:'影', haya:'疾', maboroshi:'幻', shiki:'式', kekkai:'結界', juso:'呪', kagura:'神楽', norito:'祝詞', kamioroshi:'神降ろし', dokyo:'読経', zen:'禅', kudoku:'功徳'};
+const LINE_JOB = {kensei:'kenshi', berserk:'kenshi', wall:'kenshi', kage:'shinobi', haya:'shinobi', maboroshi:'shinobi', shiki:'onmyo', kekkai:'onmyo', juso:'onmyo', kagura:'miko', norito:'miko', kamioroshi:'miko', dokyo:'sou', zen:'sou', kudoku:'sou'};
 const jobOf = id => { const d = CARDS[id]; return d && (d.job || LINE_JOB[d.line]) || null; };
 /* 職業：それぞれ専用の基本攻撃・3系統・閃きを持つ */
 const JOBS = {
@@ -1241,6 +1280,8 @@ const JOBS = {
            desc:'式神・結界・呪の3系統。じわじわと場を支配して戦う。'},
   miko:   {name:'巫女', novice:'見習い巫女', seal:'巫', color:['#C2557F','#DE8BAE','#8E3A5C'], hp:56, basic:'kagurasuzu',
            desc:'舞・祝詞・神降ろしの3系統。回復と強化で粘り強く戦う（マルチでは味方を支える役の予定）。'},
+  sou:    {name:'僧', novice:'見習い僧', seal:'僧', color:['#D89A00','#F2C14E','#A87400'], hp:64, basic:'shakujo',
+           desc:'読経・禅・功徳の3系統。経で敵全体を削り、余ったマナを禅に変えて守る。HPが高く打たれ強い。'},
 };
 const BASIC_ATK = Object.values(JOBS).map(j => j.basic);
 const curJob = () => (RUN && RUN.job) || 'kenshi';
@@ -1278,6 +1319,15 @@ const UPG = {
   jouheki:'ブロック+14 反撃+4（戦闘中ずっと）', dokugumo:'4ダメージ×2 毒3', idaten:'マナ+2 1枚引く この戦闘では消える', oborozuki:'ブロック+6＋分身×4',
   kudagitsune:'11ダメージ 式神+1', chinju:'ブロック+6＋結界×4', kodoku:'敵全体に呪+3', tsurugimai:'4ダメージ×(舞+1) 最大5回', kiyomizu:'選んだ味方のHP7回復 加護+1', amakudari:'神気+3 神気5以上なら1枚引く',
   tsubame:'6ダメージ×3', kabuto:'敵のブロックを破棄し26ダメージ', hien:'9ダメージ×4', kenshin:'構え+4 2枚引く', mizunokokoro:'ブロック+構え×3（構えは減らない）', gekirin:'昂りを2倍にして+1', ketsuro:'HP-5 26ダメージ 昂り+1', fudou:'ブロック+16 反撃+7（戦闘中ずっと）', tetsujou:'ブロック+11 敵全員の次の攻撃-5', kagebari:'7ダメージ 毒4', hishigi:'8ダメージ 敵の次の攻撃-4', rasen:'6ダメージ×4 毒6', zetsumei:{cost:0}, dokuhaki:'ブロック+11 敵全員に毒3', shippuu:'5ダメージ×4 1枚引く', kasoku:'ブロック+9 マナ+1', kawarimi:'ブロック+14 分身+1', mugen:'分身+3 1枚引く', hyoufu:'11ダメージ 敵の次の攻撃-5', kaenfu:'16ダメージ 呪+1', shiseiju:'敵全体に12ダメージ 敵全員の次の攻撃-3', shikigamitai:'式神×7のダメージ', kamikabe:'ブロック+式神×7', taikyoku:'ブロック+16 結界+2', hanten:'敵全体に結界×5のダメージ', jubaku:'狙った敵に呪+4 その敵の次の攻撃-呪', noroikaeshi:'ブロック+敵全員の呪の合計×3', kotohogi:'10ダメージ 神気+1', hagoromo:'ブロック+13 舞+1', tennyo:'ブロック+20 舞+2', sakura:'敵全体に舞×4のダメージ', kagerou:'ブロック+舞×5', shinpeki:'ブロック+13 選んだ味方のHP7回復', fukkatsu:'選んだ味方のHP28回復', takemikazuchi:'神気×5のダメージ 神気を半分使う', ameno:'ブロック+神気×4（神気は減らない）',
+  shakujo:'9ダメージ', dokyou:'経+3', mokugyo:'7ダメージ 経+1', nenju:'経+2', goma:'ブロック+9 経+1',
+  zazen:'禅+2 ブロック+6', kyosaku:'10ダメージ 禅があれば1枚引く', mushin:'禅+2', mokunen:'ブロック+10',
+  fuse:'選んだ味方にブロック+9 功徳+1', takuhatsu:'功徳+1 2枚引く', jihi:'選んだ味方のHP7回復 功徳+1', houben:'9ダメージ 功徳+1',
+  meishaku:'6ダメージ×2 経+1', gouma:'12ダメージ 禅+1', hyakuhachi:'7ダメージ×3 経+2', shingyo:{cost:0}, shingon:'敵全体に経×4のダメージ',
+  satori:'禅を全て使い、禅1につき1枚引く（最大5枚）。禅3以上ならマナ+3', ikkatsu:'禅×8のダメージ 禅を全て使う', senju:'4ダメージ×功徳（最大10回）', daijihi:'全員のHPを功徳×3回復 功徳を半分使う',
+  kanro:'10ダメージ 選んだ味方のHP6回復 功徳+1', kongousho:'ブロック+13 禅+1', niou:'ブロック+21 禅+2', bonshou:'敵全体に8ダメージ 経+2', kaji:'ブロック+経×4（経は減らない）',
+  shikan:'禅+4', fudoumyou:'ブロック+禅×5（禅は減らない）', ekou:'全員にブロック+功徳×3', nehan:'功徳+4 2枚引く',
+  nenbutsu:'経+3 1枚引く', kaihou:'禅+2 2枚引く', kuyou:'ブロック+10 功徳+1', naginata:'敵全体に11ダメージ', gomadan:'14ダメージ 経+3',
+  shoumyou:'全員にブロック+6 経+1', gassho:'全員のHPを5回復 功徳+1',
   ooharae:'選んだ味方のHP18回復 手札と捨て札の呪い・状態異常を全て消す', kamikago:{cost:0}, kamigakari:'神気×5のダメージ 神気を全て使う', amaterasu:'敵全体に神気×3のダメージ 神気を全て使う',
 };
 for (const id in UPG) {
@@ -1367,6 +1417,24 @@ const COND = {
   fukkatsu: pre => pre.hp <= S.P.max * 0.3,
   takemikazuchi: pre => pre.shinki >= 5,
   ameno: pre => pre.shinki >= 4,
+  meishaku: pre => S.t.slash >= 2,
+  gouma: pre => pre.zen >= 2,
+  hyakuhachi: pre => S.rank !== 'zako',
+  shingyo: pre => pre.kyou >= 3,
+  shingon: pre => pre.kyou >= 4,
+  satori: pre => pre.zen >= 3,
+  ikkatsu: pre => pre.zen >= 4,
+  senju: pre => pre.kudoku >= 5,
+  daijihi: pre => pre.kudoku >= 4,
+  kanro: pre => pre.kudoku >= 2,
+  kongousho: pre => aura(),
+  niou: pre => S.rank !== 'zako',
+  bonshou: pre => pre.alive >= 2,
+  kaji: pre => pre.kyou >= 3,
+  shikan: pre => pre.zen >= 2,
+  fudoumyou: pre => pre.zen >= 3,
+  ekou: pre => pre.kudoku >= 3,
+  nehan: pre => pre.kudoku >= 4,
 };
 
 /* 敵（3幕） */
@@ -1421,6 +1489,9 @@ const STYLES = {
   kagura: {name:'舞姫',       passive:'戦闘開始時に舞+1。神楽の要（天岩戸・千早振る）の閃き率×1.5', icon:'🪭'},
   norito: {name:'祝の巫女',   passive:'戦闘開始時に加護+1。祝詞の要（大祓・神の加護）の閃き率×1.5', icon:'🎐'},
   kamioroshi:{name:'神降ろし', passive:'戦闘開始時に神気+4。神降ろしの要（神懸かり・天照）の閃き率×1.5', icon:'☀️'},
+  dokyo:  {name:'読経僧',     passive:'戦闘開始時に経+2。読経の要（般若心経・真言）の閃き率×1.5', icon:'📿'},
+  zen:    {name:'禅僧',       passive:'戦闘開始時に禅+2。禅の要（悟り・一喝）の閃き率×1.5', icon:'🪷'},
+  kudoku: {name:'托鉢僧',     passive:'戦闘開始時に功徳+2。功徳の要（千手観音・大慈悲）の閃き率×1.5', icon:'🥣'},
   juso:    {name:'呪術師',     passive:'戦闘開始時、敵全体に呪+2。呪の要（呪殺・怨霊）の閃き率×1.5', icon:'👁️'},
 };
 /* 護符（レリック）：強敵・宝箱・出来事で通常の護符、ボスで特別な護符 */
@@ -1586,7 +1657,7 @@ function usePotion(i){
 }
 const initDeck = j => Array(5).fill(JOBS[j].basic).concat(['guard','guard','guard','guard','kiai']);
 /* 段位：職業ごとに10段階。1段目は今の難易度、クリアで次の段が開く */
-const GAME_VER = '12/19-1';
+const GAME_VER = '12/23-僧試作';
 const DAN = ['入門','初伝','中伝','奥伝','目録','免許','皆伝','師範','宗家','天下無双'];
 const DAN_RULE = ['敵のHP-20%・攻撃-1（練習）','敵のHP-10%','いつもの難易度','強敵のHP+10%・敵が「大技」を溜め、「背水」になる','雑兵のHP+10%・「仲間を呼ぶ」「鼓舞」する敵','幕の主のHP+10%・攻撃に「弱体化」が付く','開始時の最大HP-5・「双子」の敵（同じターンに倒さないと蘇る）','休息の回復30%→25%・雑兵の攻撃+1','強敵・幕の主の攻撃+1・開始時に呪い「迷い」','開始時の小判0・幕の主のHP+20%・仕掛けが増える'];
 let danMax = load('bs2_dan', {});
@@ -2455,7 +2526,7 @@ function startBattle(keys, rank){
   S = {
     keys, rank, title: keys.length === 1 ? ENEMIES[keys[0]].name : [...new Set(keys.map(k => ENEMIES[k].name))].join('・'),
     Es: keys.map(k => { const hp = Math.round(ENEMIES[k].hp * danHpMult(rank) * hpMul); return {key:k, hp, max:hp, block:0, step:0, weak:0, phase:1, poison:0, curse:0}; }), target:0,
-    P:{hp:RUN.hp, max:RUN.max, block:0, kamae:0, taka:0, cPerm:0, cTurn:0, barricade:false, shura:false, bunshin:0, shiki:0, kekkai:0, hyakki:false, mai:0, kago:0, shinki:0, guts:false},
+    P:{hp:RUN.hp, max:RUN.max, block:0, kamae:0, taka:0, cPerm:0, cTurn:0, barricade:false, shura:false, bunshin:0, shiki:0, kekkai:0, hyakki:false, mai:0, kago:0, shinki:0, kyou:0, zen:0, kudoku:0, guts:false},
     draw: shuffle(RUN.deck.map(id => inst(id))), hand:[], discard:[], exhausted:[],
     mana:0, nextMana:0, nextDraw:0, nextBlock:0, oppress:0, t:{}, flashed:[], counterFired:false,
     style: styleOf(RUN.deck), busy:false, over:false, log:[], turnNo:0, sel:null, cur:0,
@@ -2463,7 +2534,7 @@ function startBattle(keys, rank){
   // パーティ：0番があなた、1〜3番が仲間（今はCPU。マルチではほかの人が操作する）
   S.party = members.map((m, i) => i === 0 ? {idx:0, job:m.job, name:m.name, cpu:false} : {
     idx:i, job:m.job, name:m.name, cpu: m.cpu, remote: m.remote,
-    P:{hp:m.hp, max:m.max, block:0, kamae:0, taka:0, cPerm:0, cTurn:0, barricade:false, shura:false, bunshin:0, shiki:0, kekkai:0, hyakki:false, mai:0, kago:0, shinki:0, guts:false},
+    P:{hp:m.hp, max:m.max, block:0, kamae:0, taka:0, cPerm:0, cTurn:0, barricade:false, shura:false, bunshin:0, shiki:0, kekkai:0, hyakki:false, mai:0, kago:0, shinki:0, kyou:0, zen:0, kudoku:0, guts:false},
     draw: shuffle(m.deck.map(id => inst(id))), hand:[], discard:[], exhausted:[], mana:0, nextMana:0, nextDraw:0, nextBlock:0, oppress:0, t:{}, counterFired:false, style: styleOf(m.deck)});
   saveCur();
   applyTraits();
@@ -2512,6 +2583,9 @@ function applyStylePassive(){
   if (S.style === 'kagura') { S.P.mai += 1; addLog('舞姫：舞+1'); }
   if (S.style === 'norito') { S.P.kago += 1; addLog('祝の巫女：加護+1'); }
   if (S.style === 'kamioroshi') { S.P.shinki += 4; addLog('神降ろし：神気+4'); }
+  if (S.style === 'dokyo') { S.P.kyou += 2; addLog('読経僧：経+2'); }
+  if (S.style === 'zen') { S.P.zen += 2; addLog('禅僧：禅+2'); }
+  if (S.style === 'kudoku') { S.P.kudoku += 2; addLog('托鉢僧：功徳+2'); }
   if (S.style === 'juso') { S.Es.forEach(e => e.curse += 2); addLog('呪術師：敵全体に呪+2'); }
 }
 /* ---- パーティ：今動いている人（S.cur）の手札・山札・状態を S に載せかえて動かす ---- */
@@ -2577,7 +2651,7 @@ function cpuValue(c, ctx){
   // 決め技（たまった力を使う技）は、その場で見積もる
   const pay = {chihaya: P.mai * (d.up ? 6 : 5), kamigakari: P.shinki * (d.up ? 4 : 3), amaterasu: P.shinki * (d.up ? 3 : 2) * ctx.n,
     dokuhatsu: (t ? t.poison : 0) * (d.up ? 4 : 3), jusatsu: (t ? t.curse : 0) * (d.up ? 6 : 5), hamaya: P.kekkai * (d.up ? 10 : 8),
-    kagenui: P.bunshin * (d.up ? 8 : 6), ittou: 8 + P.kamae * (d.up ? 8 : 6), kagami: P.block, midare: (S.t.played + 1) * ((d.up ? 4 : 3) + per)}[b];
+    kagenui: P.bunshin * (d.up ? 8 : 6), ittou: 8 + P.kamae * (d.up ? 8 : 6), shingon: P.kyou * (d.up ? 4 : 3) * ctx.n, ikkatsu: P.zen * (d.up ? 8 : 6), senju: (d.up ? 4 : 3) * Math.min(10, P.kudoku || 0), kagami: P.block, midare: (S.t.played + 1) * ((d.up ? 4 : 3) + per)}[b];
   let v = 0;
   if (pay !== undefined) v = pay + (pay >= tHp ? 15 : 0);
   else if (['norito','kiyome','iyashi','ooharae','hyorogan'].includes(b)) v = ctx.hurt ? 9 : 1.5;
@@ -2594,7 +2668,7 @@ function cpuValue(c, ctx){
     if (/結界|分身|式神|神気|毒/.test(desc)) v += 3;
   } else {
     // 補助：育てるカードは序盤ほど価値が高い
-    const grow = /舞|式神|結界|分身|神気|毒|呪|構え|昂り|加護/.test(desc);
+    const grow = /舞|式神|結界|分身|神気|毒|呪|構え|昂り|加護|経|禅|功徳/.test(desc);
     v = grow ? 4 + ctx.turnsLeft * 1.2 : 3;
     if (/引く/.test(desc)) v += 2.5;
     if (/マナ/.test(desc)) v += 2;
@@ -2649,7 +2723,17 @@ async function memberEndTurn(){
     rawEnemy(S.P.hyakki ? 6 : 3); render(); await sleep(140);
   }
   if (S.P.shiki) addLog(`${S.cur ? S.party[S.cur].name + 'の' : ''}式神${S.P.shiki}体が襲いかかった`);
+  // 経：敵全体に経の値だけダメージ、その後1減る
+  if (S.P.kyou > 0 && alive().length) {
+    const v = S.P.kyou; alive().forEach(e => rawEnemy(v, e)); render(); await sleep(180);
+    addLog(`${S.cur ? S.party[S.cur].name + 'の' : ''}経：敵全体に${v}ダメージ`); S.P.kyou--;
+  }
+  // 禅：余ったマナ1につき禅+1（最大${ZEN_MAX}）
+  if (JOBS[curMemberJob()] && curMemberJob() === 'sou' && S.mana > 0 && S.P.zen < ZEN_MAX) {
+    const g = Math.min(S.mana, ZEN_MAX - S.P.zen); S.P.zen += g; addLog(`余ったマナで禅+${g}`);
+  }
 }
+const ZEN_MAX = 5;
 /* 敵がだれを狙うか（ターン開始時に決めて予告に出す） */
 function pickTargets(){
   const al = aliveMembers();
@@ -2679,8 +2763,8 @@ function setupEnemyVisual(){
   S.Es.forEach((e, i) => applyArt(document.querySelector(`#en${i} .eSeal`), e.key));
 }
 /* ---- キャラ・敵の絵（Geminiで作った絵。無いポーズは待機の絵、待機も無ければ紋を出す） ---- */
-const ART = /*ART_LIST*/{"ashigaru":["attack","down","guard","hit","idle"],"hero_kensi":["attack","blink","down","flash","guard","hit","idle"],"nobushi":["attack","down","guard","hit","idle"],"daitengu":["attack","down","guard","hit","idle"],"nue":["attack","down","guard","hit","idle"],"dragon":["attack","down","guard","hit","idle"],"akaoni":["attack","down","guard","hit","idle"],"ally_shinobi":["attack","down","flash","guard","hit","idle"],"bakegitsune":["attack","down","guard","hit","idle"],"gaikotsu":["attack","down","guard","hit","idle"],"guardian":["attack","down","guard","hit","idle"],"hinotama":["attack","down","guard","hit","idle"],"hitotsume":["attack","down","guard","hit","idle"],"kamaitachi":["attack","down","guard","hit","idle"],"kooni":["attack","down","guard","hit","idle"],"onimusha":["attack","down","guard","hit","idle"],"onmyoji":["attack","down","guard","hit","idle"],"ookumo":["attack","down","guard","hit","idle"],"sanzoku":["attack","down","guard","hit","idle"],"shikigami":["attack","down","guard","hit","idle"],"souhei":["attack","down","guard","hit","idle"],"yaken":["attack","down","guard","hit","idle"],"yukionna":["attack","down","guard","hit","idle"],"ally_miko":["attack","down","flash","guard","hit","idle"],"ally_onmyo":["attack","down","flash","guard","hit","idle"],"kinashigaru":["down","guard","hit","idle"],"zashiki":["down","guard","hit","idle"],"kyubi":["attack","down","guard","hit","idle"]}/*END_ART*/;
-const JOB_ART = {kenshi:'hero_kensi', shinobi:'ally_shinobi', onmyo:'ally_onmyo', miko:'ally_miko'};
+const ART = /*ART_LIST*/{"ally_sou":["attack","down","flash","guard","hit","idle"],"ashigaru":["attack","down","guard","hit","idle"],"hero_kensi":["attack","blink","down","flash","guard","hit","idle"],"nobushi":["attack","down","guard","hit","idle"],"daitengu":["attack","down","guard","hit","idle"],"nue":["attack","down","guard","hit","idle"],"dragon":["attack","down","guard","hit","idle"],"akaoni":["attack","down","guard","hit","idle"],"ally_shinobi":["attack","down","flash","guard","hit","idle"],"bakegitsune":["attack","down","guard","hit","idle"],"gaikotsu":["attack","down","guard","hit","idle"],"guardian":["attack","down","guard","hit","idle"],"hinotama":["attack","down","guard","hit","idle"],"hitotsume":["attack","down","guard","hit","idle"],"kamaitachi":["attack","down","guard","hit","idle"],"kooni":["attack","down","guard","hit","idle"],"onimusha":["attack","down","guard","hit","idle"],"onmyoji":["attack","down","guard","hit","idle"],"ookumo":["attack","down","guard","hit","idle"],"sanzoku":["attack","down","guard","hit","idle"],"shikigami":["attack","down","guard","hit","idle"],"souhei":["attack","down","guard","hit","idle"],"yaken":["attack","down","guard","hit","idle"],"yukionna":["attack","down","guard","hit","idle"],"ally_miko":["attack","down","flash","guard","hit","idle"],"ally_onmyo":["attack","down","flash","guard","hit","idle"],"kinashigaru":["down","guard","hit","idle"],"zashiki":["down","guard","hit","idle"],"kyubi":["attack","down","guard","hit","idle"]}/*END_ART*/;
+const JOB_ART = {kenshi:'hero_kensi', shinobi:'ally_shinobi', onmyo:'ally_onmyo', miko:'ally_miko', sou:'ally_sou'};
 const BG_ART = /*BG_LIST*/{"1": "bg_act1", "2": "bg_act2", "3": "bg_act3"}/*END_BG*/;
 const OV_ART = /*OVBG_LIST*/{"title": "bg_title", "map": "bg_map", "map1": "bg_map1", "map2": "bg_map2", "map3": "bg_map3", "uchikowashi": "bg_uchikowashi", "rest": "bg_rest", "shop": "bg_shop", "treasure": "bg_treasure", "event": "bg_event"}/*END_OVBG*/;
 let OV_BG = null;
@@ -2751,6 +2835,8 @@ function memberStartTurn(){
   if (hasRelic('jizo') && S.turnNo > 1 && S.P.hp <= S.P.max / 2) { heal(3); addLog('地蔵：HP+3'); }
   if (S.P.kago > KAGO_MAX) S.P.kago = KAGO_MAX;
   if (S.P.kago && S.turnNo > 1) { heal(S.P.kago * 2); addLog(`加護：HP${S.P.kago * 2}回復`); }
+  if (S.P.zen > ZEN_MAX) S.P.zen = ZEN_MAX;
+  if (S.P.zen && S.turnNo > 1) { S.P.block += S.P.zen * 2; addLog(`禅：ブロック+${S.P.zen * 2}`); }
   if (S.nextBlock) { S.P.block += S.nextBlock; addLog(`陣：ブロック+${S.nextBlock}`); S.nextBlock = 0; }
   const n = Math.max(1, 5 + S.nextDraw - S.oppress + (hasRelic('fujin') ? 1 : 0) + (S.style === 'haya' ? 1 : 0)
     + (hasRelic('tabi') && S.turnNo === 1 ? 2 : 0) + (hasRelic('yatagarasu') && S.turnNo >= 3 ? 1 : 0));
@@ -3067,6 +3153,44 @@ const FX = {
   fukkatsu: u => healAlly(u ? 28 : 20),
   takemikazuchi: u => { const v = S.P.shinki * (u ? 5 : 4); S.P.shinki = Math.floor(S.P.shinki / 2); attack(v, 1, {noKamae:true}); },
   ameno: u => gainBlock(S.P.shinki * (u ? 4 : 3)),
+  shakujo: u => attack(u ? 9 : 6),
+  dokyou:  u => { S.P.kyou += u ? 3 : 2; },
+  mokugyo: u => { attack(u ? 7 : 5); S.P.kyou++; },
+  nenju:   u => { S.P.kyou += u ? 2 : 1; },
+  goma:    u => { gainBlock(u ? 9 : 6); S.P.kyou++; },
+  zazen:   u => { S.P.zen = Math.min(ZEN_MAX, S.P.zen + (u ? 2 : 1)); gainBlock(u ? 6 : 4); },
+  kyosaku: u => { attack(u ? 10 : 7); if (S.P.zen) drawN(1); },
+  mushin:  u => { S.P.zen = Math.min(ZEN_MAX, S.P.zen + (u ? 2 : 1)); },
+  mokunen: u => gainBlock(u ? 10 : 7),
+  fuse:    u => { blockAlly(u ? 9 : 6); S.P.kudoku++; },
+  takuhatsu:u => { S.P.kudoku++; drawN(u ? 2 : 1); },
+  jihi:    u => { healAlly(u ? 7 : 4); S.P.kudoku++; },
+  houben:  u => { attack(u ? 9 : 6); S.P.kudoku++; },
+  meishaku:u => { attack(u ? 6 : 4, 2); S.P.kyou++; },
+  gouma:   u => { attack(u ? 12 : 9); S.P.zen = Math.min(ZEN_MAX, S.P.zen + 1); },
+  hyakuhachi:u => { attack(u ? 7 : 5, 3); S.P.kyou += 2; },
+  shingyo: () => { S.P.kyou *= 2; },
+  shingon: u => { const v = S.P.kyou * (u ? 4 : 3); lunge(sealEl()); alive().forEach(e => rawEnemy(v + S.P.taka, e)); },
+  satori:  u => { const z = S.P.zen; S.P.zen = 0; drawN(Math.min(5, z)); if (z >= 3) S.mana += u ? 3 : 2; },
+  ikkatsu: u => { const v = S.P.zen * (u ? 8 : 6); S.P.zen = 0; attack(v, 1, {noKamae:true}); },
+  senju:   u => attack(u ? 4 : 3, Math.max(1, Math.min(10, S.P.kudoku))),
+  daijihi: u => { const v = S.P.kudoku * (u ? 3 : 2); eachMember(P => { P.hp = Math.min(P.max, P.hp + v); }, '+' + v); S.P.kudoku = Math.floor(S.P.kudoku / 2); },
+  kanro:   u => { attack(u ? 10 : 7); healAlly(u ? 6 : 4); S.P.kudoku++; },
+  kongousho:u => { gainBlock(u ? 13 : 10); S.P.zen = Math.min(ZEN_MAX, S.P.zen + 1); },
+  niou:    u => { gainBlock(u ? 21 : 16); S.P.zen = Math.min(ZEN_MAX, S.P.zen + 2); },
+  bonshou: u => { lunge(sealEl()); alive().forEach(e => rawEnemy((u ? 8 : 6) + S.P.taka, e)); S.P.kyou += 2; },
+  kaji:    u => gainBlock(S.P.kyou * (u ? 4 : 3)),
+  shikan:  u => { S.P.zen = Math.min(ZEN_MAX, S.P.zen + (u ? 4 : 3)); },
+  fudoumyou:u => gainBlock(S.P.zen * (u ? 5 : 4)),
+  ekou:    u => { const v = S.P.kudoku * (u ? 3 : 2); eachMember(P => { P.block += v; }, '盾+' + v); },
+  nehan:   u => { S.P.kudoku += u ? 4 : 3; drawN(2); },
+  nenbutsu:u => { S.P.kyou += u ? 3 : 2; drawN(1); },
+  kaihou:  u => { S.P.zen = Math.min(ZEN_MAX, S.P.zen + (u ? 2 : 1)); drawN(2); },
+  kuyou:   u => { gainBlock(u ? 10 : 7); S.P.kudoku++; },
+  naginata:u => { lunge(sealEl()); alive().forEach(e => rawEnemy((u ? 11 : 8) + S.P.taka + (S.P.mai || 0), e)); },
+  gomadan: u => { attack(u ? 14 : 10); S.P.kyou += u ? 3 : 2; },
+  shoumyou:u => { eachMember(P => { P.block += u ? 6 : 4; }, '盾+' + (u ? 6 : 4)); S.P.kyou++; },
+  gassho:  u => { eachMember(P => { P.hp = Math.min(P.max, P.hp + (u ? 5 : 3)); }, '+' + (u ? 5 : 3)); S.P.kudoku++; },
   onryou:  () => { const e = tgt(); if (!e) return; const v = e.curse + 1; alive().forEach(x => { x.curse = Math.max(x.curse, v); floatAt(eBoxOf(x), `呪${x.curse}`, '#5b2c4e'); }); },
 };
 function resolve(id, pre){
@@ -3077,7 +3201,7 @@ function resolve(id, pre){
 
 /* ----- 閃き ----- */
 const snap = () => { const e = tgt() || {}; return {hp:S.P.hp, block:S.P.block, eBlock:e.block || 0, kamae:S.P.kamae, mana:S.mana, played:S.t.played,
-  bunshin:S.P.bunshin || 0, shiki:S.P.shiki || 0, mai:S.P.mai || 0, kago:S.P.kago || 0, shinki:S.P.shinki || 0, kekkai:S.P.kekkai || 0, ePoison:e.poison || 0, eCurse:e.curse || 0, eHpRate: e.max ? e.hp / e.max : 1, alive: alive().length}; };
+  bunshin:S.P.bunshin || 0, shiki:S.P.shiki || 0, mai:S.P.mai || 0, kago:S.P.kago || 0, shinki:S.P.shinki || 0, kyou:S.P.kyou || 0, zen:S.P.zen || 0, kudoku:S.P.kudoku || 0, kekkai:S.P.kekkai || 0, ePoison:e.poison || 0, eCurse:e.curse || 0, eHpRate: e.max ? e.hp / e.max : 1, alive: alive().length}; };
 // HPが低いほど閃きやすい（満タン×1 → 半分で約×1.5 → 瀕死で最大×2.5）
 const pinchMult = () => { const lost = 1 - Math.max(0, S.P.hp) / S.P.max; return Math.min(2.5, 1 + 1.5 * Math.pow(Math.max(0, lost), 1.5)); };
 function rate(id){
@@ -3398,6 +3522,9 @@ function render(){
   if (H.P.mai) pc += `<span class="chip taka">舞 ${H.P.mai}</span>`;
   if (H.P.kago) pc += `<span class="chip cnt">加護 ${H.P.kago}</span>`;
   if (H.P.shinki) pc += `<span class="chip kamae">神気 ${H.P.shinki}</span>`;
+  if (H.P.kyou) pc += `<span class="chip kamae">経 ${H.P.kyou}</span>`;
+  if (H.P.zen) pc += `<span class="chip kamae">禅 ${H.P.zen}</span>`;
+  if (H.P.kudoku) pc += `<span class="chip kamae">功徳 ${H.P.kudoku}</span>`;
   if (H.P.guts) pc += `<span class="chip gold">神の加護</span>`;
   if (H.P.barricade) pc += `<span class="chip gold">金剛</span>`;
   if (H.P.shura) pc += `<span class="chip gold">修羅</span>`;
@@ -3434,6 +3561,9 @@ function chipsOf(M){
   if (P.mai) pc += `<span class="chip taka">舞 ${P.mai}</span>`;
   if (P.kago) pc += `<span class="chip cnt">加護 ${P.kago}</span>`;
   if (P.shinki) pc += `<span class="chip kamae">神気 ${P.shinki}</span>`;
+  if (P.kyou) pc += `<span class="chip kamae">経 ${P.kyou}</span>`;
+  if (P.zen) pc += `<span class="chip kamae">禅 ${P.zen}</span>`;
+  if (P.kudoku) pc += `<span class="chip kamae">功徳 ${P.kudoku}</span>`;
   return pc;
 }
 function renderAllies(){
@@ -3582,8 +3712,8 @@ function sfxReveal(tier){
 }
 function quake(){ const a = $('#app'); a.classList.remove('quake'); void a.offsetWidth; a.classList.add('quake'); try { navigator.vibrate && navigator.vibrate([60, 40, 120]); } catch(e){} }
 /* ---- 閃き技の演出（系統ごと） ---- */
-const FX_LINE = {kensei:'slash', berserk:'slash', wall:'seal', kage:'poison', haya:'wind', maboroshi:'shadow', shiki:'paper', kekkai:'seal', juso:'curse', kagura:'petal', norito:'light', kamioroshi:'light'};
-const FX_JOB = {kenshi:'slash', shinobi:'wind', onmyo:'paper', miko:'petal'};
+const FX_LINE = {kensei:'slash', berserk:'slash', wall:'seal', kage:'poison', haya:'wind', maboroshi:'shadow', shiki:'paper', kekkai:'seal', juso:'curse', kagura:'petal', norito:'light', kamioroshi:'light', dokyo:'light', zen:'seal', kudoku:'petal'};
+const FX_JOB = {kenshi:'slash', shinobi:'wind', onmyo:'paper', miko:'petal', sou:'light'};
 const fxKindOf = d => FX_LINE[d.line] || FX_JOB[d.job || jobOf(Object.keys(CARDS).find(k => CARDS[k] === d))] || 'slash';
 function fxPlay(kind, big){
   const f = $('#field'); if (!f) return;
@@ -3757,6 +3887,7 @@ function showReward(){
   let gold = {zako:10 + rnd(11), strong:25 + rnd(11), boss:95 + rnd(11)}[S.rank] || 10;
   if (hasRelic('kinchaku')) gold = Math.round(gold * 1.5);
   if (hasRelic('shuten')) gold = Math.round(gold / 2);
+  try { const kd = (S.party && S.party[0] && memberP(0).kudoku) || 0; if (kd) { gold += kd * 2; } } catch(e){}
   RUN.gold = (RUN.gold || 0) + gold;
   (RUN.allies || []).forEach(a => { if (a.remote) a.gold = (a.gold || 0) + gold; });   // 参加者もそれぞれ同じだけ小判を得る
   const headBase = `<h2>勝 利</h2><p style="text-align:center">${S.title}を${S.turnNo}ターンで撃破。残りHP ${RUN.hp}/${RUN.max}<br>小判 🪙+${gold}（所持 ${RUN.gold}）</p>${relicHTML}${allyGot.length ? `<p class="allyGot">仲間：${allyGot.join('／')}</p>` : ''}`;
@@ -4099,6 +4230,9 @@ const GLOSSARY = [
   ['首級','強敵を倒すと得る。持つ数だけ敵の攻撃が強くなる（1つ+10%、最大+50%）。商人に差し出すと1つ40小判、幕の主を倒すと1つ50小判。HP25%以下で戦闘を終えると1つ落とす。'],
   ['窮地','HPが減るほど全員の閃きやすさが上がる（最大×2.5）。狂戦士の流派はHP50%以下でさらに×1.5。'],
   ['神気','祈りでためる力。神懸かり・天照などでまとめて解き放つ。'],
+  ['経','自分のターン終了時に、経の値だけ敵全体にダメージ（ブロック無視ではない）。その後、経が1減る。'],
+  ['禅','自分のターン開始時に、禅1につきブロック+2（1ターン目は除く）。僧はターン終了時に余ったマナ1につき禅+1。禅は最大5まで。'],
+  ['功徳','布施や托鉢でためる徳。千手観音・大慈悲などで使う。戦闘に勝つと、功徳1につき小判+2。'],
   ['溜め','敵が力を溜めている状態。閃きオーラで閃き率×1.5になり、次の攻撃が強い。'],
 ];
 function showDetail(id){
@@ -4168,6 +4302,9 @@ function unitDetailHTML(kind, i){
   if (P.mai) x += row('舞', P.mai, GL['舞']);
   if (P.kago) x += row('加護', P.kago, GL['加護']);
   if (P.shinki) x += row('神気', P.shinki, GL['神気']);
+  if (P.kyou) x += row('経', P.kyou, GL['経']);
+  if (P.zen) x += row('禅', P.zen, GL['禅']);
+  if (P.kudoku) x += row('功徳', P.kudoku, GL['功徳']);
   if (P.barricade) x += row('金剛不壊', '', 'ターンが変わってもブロックが消えない。');
   if (P.guts) x += row('不屈', '', '一度だけ、倒れるダメージを受けてもHP1で踏みとどまる。');
   const rs = (typeof relicsOf === 'function' ? relicsOf(i) : []) || [];
@@ -4997,7 +5134,7 @@ function weakTags(id){
   if (/毒/.test(desc) && !/毒を消/.test(desc)) t.push('doku');
   if (/呪\+|呪を|呪×|呪の/.test(desc)) t.push('noroi');
   if (/式神/.test(desc)) t.push('shiki');
-  if ((d.type === 'atk' && job === 'miko') || /神気/.test(desc)) t.push('kami');
+  if ((d.type === 'atk' && (job === 'miko' || job === 'sou')) || /神気|経/.test(desc)) t.push('kami');
   return t;
 }
 function breakEnemy(e){
