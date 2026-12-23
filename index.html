@@ -987,6 +987,16 @@ body.fx3.wide #hand .card:not(.sel):hover{transform:perspective(420px) translate
 .c3big .card .cdesc,.c3big .card .ctype{transform:translateZ(6px)}
 .c3gl{position:absolute;inset:0;border-radius:8px;pointer-events:none;transform:translateZ(1px);background:linear-gradient(115deg,transparent 22%,rgba(255,240,190,.6) 38%,rgba(255,160,130,.28) 46%,rgba(150,190,255,.28) 54%,transparent 70%) var(--gx,35%) 0/260% 100%}
 .fbLink{display:block;text-align:center;text-decoration:none}
+/* ===== 日替わり挑戦（12/23） ===== */
+.dailyBtn{border-color:#B07D00 !important;color:#7A5A12 !important;background:linear-gradient(#FFF6DA,#F7E7B0) !important}
+.dailyBox{background:var(--paper-raised);border:2px solid #E0B84A;border-radius:14px;padding:12px 14px;margin:8px 0;font-family:var(--sans)}
+.dailyBox b{color:#7A5A12}.dailyScore{font:900 40px var(--serif,serif);color:var(--shu);text-align:center;margin:4px 0}
+/* ===== 実績・体験版（12/23） ===== */
+.achList{display:grid;gap:6px}.achItem{display:flex;gap:10px;align-items:center;background:var(--paper-raised);border:1.5px solid var(--edge);border-radius:12px;padding:8px 10px;font-family:var(--sans)}
+.achItem i{font-style:normal;font-size:26px;width:34px;text-align:center}.achItem b{display:block;font-size:14px}.achItem small{color:var(--ink-muted);font-size:12px}
+.achItem.lock{opacity:.5;filter:grayscale(1)}.achItem.got{border-color:#E0B84A;background:linear-gradient(#FFFBEA,#FFF3C4)}
+.demoTag{display:inline-block;margin:2px auto 0;padding:2px 14px;border-radius:999px;background:#1E50A2;color:#fff;font:800 13px var(--sans);letter-spacing:.2em}
+.demoEnd{text-align:center;font-family:var(--sans)}.demoEnd .big{font:900 34px var(--serif,serif);color:var(--shu);margin:6px 0}
 </style>
 </head>
 <body>
@@ -1049,6 +1059,30 @@ body.fx3.wide #hand .card:not(.sel):hover{transform:perspective(420px) translate
 </div>
 
 <script>
+/* 体験版・実績の一覧（タイトル画面より先に決める） */
+var DEMO = (() => { try { return !!window.BS_DEMO || /[?&]demo\b/.test(location.search); } catch(e){ return false; } })();
+var ACH_LIST = [
+  ['first_flash','💡','初めての閃き','技を初めて閃く'],
+  ['key_flash','🔥','激熱','「要」の技を閃く'],
+  ['book25','📖','閃き帳・四分','閃き帳の4分の1を埋める'],
+  ['book_all','📚','閃き帳・皆伝','閃き帳をすべて埋める'],
+  ['break','💥','崩し','弱点を突いて敵を崩す'],
+  ['weak10','🔍','見破り','弱点を10個見破る'],
+  ['act1','👺','天狗退治','第一幕の主を倒す'],
+  ['clear','🐉','三幕踏破','第三幕の主を倒し、旅を終える'],
+  ['clear_dan7','🎖️','皆伝','皆伝以上で踏破する'],
+  ['clear_dan10','👑','天下無双','天下無双で踏破する'],
+  ['all_jobs','🎎','四道に通ず','4つの職業すべてで踏破する'],
+  ['shirushi5','💀','首級五つ','首級を5つ同時に持つ'],
+  ['dungeon','🕳️','巣穴の最奥','鬼の巣穴の最奥から宝を持ち帰る'],
+  ['uchikowashi','🌾','完全粉砕','打ちこわしで米俵をすべて壊す'],
+  ['rich','💰','分限者','小判を500枚持つ'],
+  ['party','🤝','仲間と共に','ほかの人と一緒に戦闘に勝つ'],
+  ['daily','📅','日替わり','日替わり挑戦に挑む'],
+  ['daily500','🏅','今日の覇者','日替わり挑戦で500点以上を取る'],
+];
+var ACH = Object.fromEntries(ACH_LIST.map(([id, icon, name, cond]) => [id, {icon, name, cond}]));
+
 'use strict';
 /* =========================================================
    データ：カード
@@ -1656,10 +1690,11 @@ function showTitle(){
     <div class="titleSub">閃き × デッキ構築</div><div class="titleLogo"><ruby>戦人<rt>バトラー</rt></ruby><span class="tDot">・</span><ruby>嵯峨<rt>サガ</rt></ruby></div>
     ${heroImg ? `<img class="titleHero" src="${heroImg}" alt="">` : '<div style="height:24px"></div>'}
     <button class="btn titleGo" id="tNew">いざ、旅立つ</button>
+    <button class="btn sub dailyBtn" id="tDaily">${dailyBtnLabel()}</button>
     ${hasRun ? `<button class="btn sub" id="tContinue">つづきから${svLabel}</button>` : ''}
     ${(() => { const lr = load('bs2_lastroom', null); return lr && Date.now() - lr.at < 6 * 3600e3 ? `<button class="btn sub" id="tRejoin">前の部屋「${lr.code}」に戻る</button>` : ''; })()}
     <button class="btn sub" id="tNet">みんなで遊ぶ</button>
-    <div class="tRow"><button class="btn sub" id="tBook">閃き帳 ${book.length}/${FLASH_IDS.length}</button><button class="btn sub" id="tSet">しつらえ</button></div><div class="tRow" style="margin-top:8px"><button class="btn sub" id="tSnd">${SND.on.se ? '🔊 効果音：オン' : '🔇 効果音：オフ'}</button><button class="btn sub" id="tBgm">${SND.on.bgm ? '🎵 BGM：オン' : '🎵 BGM：オフ'}</button></div><p id="sndStat" style="text-align:center;font-size:11px;color:var(--mute);margin:4px 0 0"></p>
+    <div class="tRow"><button class="btn sub" id="tBook">閃き帳 ${book.length}/${FLASH_IDS.length}</button><button class="btn sub" id="tSet">しつらえ</button></div><div class="tRow" style="margin-top:8px"><button class="btn sub" id="tAch">🏆 実績 ${achCount()}/${ACH_LIST.length}</button></div><div class="tRow" style="margin-top:8px"><button class="btn sub" id="tSnd">${SND.on.se ? '🔊 効果音：オン' : '🔇 効果音：オフ'}</button><button class="btn sub" id="tBgm">${SND.on.bgm ? '🎵 BGM：オン' : '🎵 BGM：オフ'}</button></div><p id="sndStat" style="text-align:center;font-size:11px;color:var(--mute);margin:4px 0 0"></p>
     <div class="danInfo">${Object.keys(JOBS).map(j => `${danLabel(j, danOf(j))}`).join('　')}</div><div class="verInfo">版 ${GAME_VER}</div></div>`);
   if (hasRun) $('#tContinue').onclick = () => {
     RUN = load('bs2_run', null);
@@ -1667,6 +1702,9 @@ function showTitle(){
     RUN.battle ? resumeBattle() : RUN.omiDone === false ? showOmikuji() : RUN.curEvent ? showEvent(EVENTS.find(e => e.id === RUN.curEvent)) : RUN.shop ? showShop() : showMap();
   };
   $('#tNew').onclick = () => { save('bs2_run', null); showJob(); };
+  $('#tDaily').onclick = showDaily;
+  $('#tAch').onclick = () => showAch(showTitle);
+  if (DEMO) { const lg = document.querySelector('.titleLogo'); if (lg) lg.insertAdjacentHTML('afterend', '<div class="demoTag">体験版</div>'); }
   $('#tBook').onclick = () => showBook(showTitle);
   $('#tSet').onclick = () => showSettings(showTitle);
   $('#tSnd').onclick = () => { SND.on.se = !SND.on.se; save('bs2_snd', SND.on); sndBtnUpd(); if (SND.on.se) { sndInit(); se('card'); } showTitle(); };
@@ -1726,7 +1764,8 @@ function showPick(){
 
 /* ---- マップ生成（原作準拠：15階＋ボス、6本の道、1階は雑兵・9階は宝箱・15階は休息） ---- */
 const COLS = 7, ROWS = 15;
-function genActMap(){
+function genActMap(){ if (dailyActive()) return seeded(dailySeed() + 7919 * (NEXT._dailyNow ? 1 : RUN.act), genActMapRaw); return genActMapRaw(); }
+function genActMapRaw(){
   const rows = Array.from({length:ROWS}, () => Array(COLS).fill(null));
   const edges = new Set();
   let first = -1;
@@ -1768,7 +1807,8 @@ function genActMap(){
 let NEXT = {job:'kenshi', dan:1};
 function startRun(extra){
   const job = NEXT.job, dan = NEXT.dan, hp = JOBS[job].hp - (dan >= 7 ? 5 : 0);
-  RUN = {job, dan, hp, max:hp, deck: initDeck(job).concat(extra, dan >= 9 ? ['mayoi'] : []), act:1, map: genActMap(), pos:null, path:[],
+  NEXT._dailyNow = !!NEXT.daily;
+  RUN = {daily: NEXT.daily || null, job, dan, hp, max:hp, deck: initDeck(job).concat(extra, dan >= 9 ? ['mayoi'] : []), act:1, map: genActMap(), pos:null, path:[],
          flashedRun:[], newBook:[], relics:[], last:{}, seenEvents:[], mods:{}, battle:null, bossCleared:false, floorsTotal:0, potions:[], omiDone:false, gold: dan >= 10 ? 0 : 99, removals:0, shop:null};
   RUN.styleLast = styleOf(RUN.deck);
   // 仲間（CPU）：その職業の初期デッキ＋支えのカード2枚
@@ -5428,6 +5468,125 @@ const feedbackLink = where => `<a class="btn sub fbLink" href="${FEEDBACK_URL}?u
     const b = $('#eShare'); if (b) b.insertAdjacentHTML('afterend', feedbackLink(where));
   }; }
 { const _ss2 = showSettings; showSettings = function(back){ _ss2(back); const b = $('#sTut'); if (b) b.insertAdjacentHTML('beforebegin', feedbackLink('設定画面から／版 ' + GAME_VER)); }; }
+
+/* ===== 日替わり挑戦（12/23）：その日は全員が同じ職業・同じ護符・同じマップで挑み、点数を比べる ===== */
+function todayKey(){ const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function hashStr(t){ let h = 2166136261; for (const ch of t) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
+function dailyActive(){ return !!((RUN && RUN.daily) || (NEXT && NEXT._dailyNow)); }
+function dailySeed(){ return hashStr('bs-daily-' + ((NEXT._dailyNow && NEXT.daily) || (RUN && RUN.daily) || todayKey())); }
+function seeded(seed, fn){
+  const r0 = Math.random; let a = seed >>> 0;
+  Math.random = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  try { return fn(); } finally { Math.random = r0; }
+}
+function dailyPlan(day){
+  const h = hashStr('bs-daily-' + day);
+  const relics = Object.keys(RELICS).filter(k => !RELICS[k].boss && (RELICS[k].tier || 1) <= 2 && !/手に入れた|すぐに|今すぐ|when obtained/.test(RELICS[k].desc || ''));
+  const jobs = DEMO ? ['kenshi', 'shinobi'] : ['kenshi', 'shinobi', 'onmyo', 'miko'];
+  return {day, job: jobs[h % jobs.length], relic: relics[(h >>> 8) % relics.length]};
+}
+function dailyBest(){ return load('bs2_daily', {}); }
+function dailyBtnLabel(){ const p = dailyPlan(todayKey()), b = dailyBest()[p.day]; return `📅 日替わり挑戦（今日は${JOBS[p.job].name}）${b != null ? `　最高 ${b}点` : ''}`; }
+function showDaily(){
+  const p = dailyPlan(todayKey()), b = dailyBest()[p.day], R = RELICS[p.relic];
+  openOv(`<h2>日替わり挑戦</h2>
+    <div class="dailyBox"><b>${p.day.replace(/-/g, '/')} のお題</b><br>職業：${JOBS[p.job].name}（段位：${DAN[2]}）<br>はじめの護符：${R.icon} ${R.name}（${R.desc}）<br>マップ：今日だけの道（だれが遊んでも同じ）</div>
+    <p class="danRule">踏破した階・倒した幕の主・閃いた技・残った小判で点数が決まる。何度でも挑めて、その日の最高点が残る。結果は画像で友だちと比べられる。</p>
+    ${b != null ? `<p style="text-align:center">今日の最高：<b>${b}点</b></p>` : ''}
+    <button class="btn" id="dGo">挑む</button><button class="btn sub" id="dBack">戻る</button>`);
+  $('#dGo').onclick = () => { save('bs2_run', null); NEXT = {job:p.job, dan:3, allies:[], daily:p.day}; startRun([]); RUN.relics.push(p.relic); NEXT.daily = null; NEXT._dailyNow = false; saveRun(); achUnlock('daily'); };
+  $('#dBack').onclick = showTitle;
+}
+function dailyScore(win){
+  const bosses = (RUN.act - 1) + (win ? 1 : 0);
+  return RUN.floorsTotal * 10 + bosses * 150 + (win ? 300 : 0) + RUN.flashedRun.length * 40 + Math.floor((RUN.gold || 0) / 5) + (win ? Math.max(0, RUN.hp) : 0);
+}
+{ const _er = endRun; endRun = function(win){
+    const day = RUN && RUN.daily; let sc = null, best = null;
+    if (day) { sc = dailyScore(win); const all = dailyBest(); best = Math.max(all[day] || 0, sc); all[day] = best; save('bs2_daily', all); }
+    _er(win);
+    if (day) {
+      const h = document.querySelector('#ov h2');
+      if (h) h.insertAdjacentHTML('afterend', `<div class="dailyBox" style="text-align:center"><b>📅 日替わり挑戦 ${day.replace(/-/g, '/')}</b><div class="dailyScore">${sc}点</div>今日の最高 ${best}点</div>`);
+      const b = $('#eShare'); if (b) { const info = {win, job:curJob(), dan:'日替わり挑戦 ' + day.replace(/-/g, '/'), where:floorLabelSafe(), flashes:RUN.flashedRun.slice(), weak:weakSeenCount(), book:book.length, daily:day, score:sc}; b.onclick = () => shareResult(info); }
+    }
+  }; }
+function floorLabelSafe(){ try { return floorLabel(); } catch(e){ return ''; } }
+{ const _st = shareText; shareText = function(info){ const t = _st(info); return info.daily ? `【日替わり挑戦 ${info.daily.replace(/-/g, '/')}】${info.score}点\n` + t : t; }; }
+{ const _mi = makeShareImage; makeShareImage = async function(info){
+    if (!info.daily) return _mi(info);
+    const blob = await _mi(info); if (!blob) return blob;
+    const img = await loadImg(URL.createObjectURL(blob)); if (!img) return blob;
+    const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+    g.fillStyle = 'rgba(199,52,31,.92)'; g.fillRect(0, 1180, c.width, 80);
+    g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = '900 52px "Hiragino Sans","Yu Gothic","Noto Sans JP",sans-serif';
+    g.fillText(`📅 ${info.daily.replace(/-/g, '/')} 日替わり挑戦　${info.score}点`, c.width / 2, 1238);
+    return new Promise(r => c.toBlob(r, 'image/png'));
+  }; }
+
+/* ===== 体験版（12/23）：?demo を付けるか BS_DEMO=true で、剣士と忍・第一幕まで ===== */
+const DEMO_JOBS = ['kenshi', 'shinobi'];
+const STORE_URL = '';   // Steamのストアページができたらここに入れる
+if (DEMO) Object.keys(JOBS).forEach(k => { if (!DEMO_JOBS.includes(k)) delete JOBS[k]; });
+if (DEMO && !DEMO_JOBS.includes(NEXT.job)) NEXT.job = 'kenshi';
+if (DEMO) setTimeout(() => { if (document.querySelector('#ov .titleScreen')) showTitle(); }, 0);
+{ const _sj = showJob; showJob = function(){ const r = _sj.apply(this, arguments);
+    if (DEMO) { const t = document.querySelector('#ov .jobList'); if (t && !document.querySelector('#ov .demoNote')) t.insertAdjacentHTML('afterend', '<p class="danRule demoNote">体験版では剣士と忍で、第一幕まで遊べます。製品版では陰陽師・巫女と、第二幕「山寺」・第三幕「魔城」も。</p>'); }
+    return r; }; }
+{ const _sb = showBossRelic; showBossRelic = function(){
+    if (DEMO && RUN && RUN.act === 1) return showDemoEnd();
+    return _sb.apply(this, arguments); }; }
+function showDemoEnd(){
+  achUnlock('act1'); save('bs2_run', null);
+  const j = curJob();
+  openOv(`<div class="demoEnd"><h2>体験版はここまで</h2><div class="big">第一幕 踏破！</div>
+    <p>${JOBS[j].name}で大天狗を討ち果たした。閃いた技 ${RUN.flashedRun.length}つ。</p>
+    <p>製品版では、陰陽師・巫女の2職業、第二幕「山寺」と第三幕「魔城」、10段階の段位、最大4人の協力プレイが待っています。</p>
+    ${STORE_URL ? `<a class="btn" href="${STORE_URL}" target="_blank" rel="noopener">ウィッシュリストに入れる</a>` : ''}
+    <button class="btn" id="deShare">📣 戦績を画像でシェア</button><button class="btn sub" id="deTitle">タイトルへ</button></div>`);
+  const info = {win:true, job:j, dan:danLabel(j, danLv()) + '（体験版）', where:'第一幕', flashes:RUN.flashedRun.slice(), weak:weakSeenCount(), book:book.length};
+  $('#deShare').onclick = () => shareResult(info);
+  $('#deTitle').onclick = showTitle;
+}
+/* ===== 実績（12/23）：Steamの実績にそのまま移せるように、IDと名前・条件を一つにまとめる ===== */
+function achGot(){ return load('bs2_ach', {}); }
+function achCount(){ const g = achGot(); return ACH_LIST.filter(a => g[a[0]]).length; }
+function achUnlock(id){
+  const a = ACH[id]; if (!a) return; const g = achGot(); if (g[id]) return;
+  g[id] = Date.now(); save('bs2_ach', g);
+  setTimeout(() => { toast(`🏆 実績「${a.name}」　${a.cond}`, 3200); try { se('upgrade', .6); } catch(e){} }, 600);
+  try { if (window.BS_STEAM && window.BS_STEAM.achieve) window.BS_STEAM.achieve(id); } catch(e){}
+}
+function showAch(back){
+  const g = achGot();
+  openOv(`<h2>実績 ${achCount()}/${ACH_LIST.length}</h2><div class="achList">${ACH_LIST.map(([id, icon, name, cond]) => `<div class="achItem ${g[id] ? 'got' : 'lock'}"><i>${g[id] ? icon : '🔒'}</i><div><b>${name}</b><small>${cond}${g[id] ? '　' + new Date(g[id]).toLocaleDateString() : ''}</small></div></div>`).join('')}</div>
+    <button class="btn sub" id="achBack">戻る</button>`);
+  $('#achBack').onclick = back || showTitle;
+}
+{ const _lf = learnFlash; learnFlash = function(f){ const r = _lf.apply(this, arguments);
+    achUnlock('first_flash'); if (CARDS[f] && CARDS[f].cls === 'key') achUnlock('key_flash');
+    if (book.length >= FLASH_IDS.length / 4) achUnlock('book25'); if (book.length >= FLASH_IDS.length) achUnlock('book_all');
+    return r; }; }
+{ const _be = breakEnemy; breakEnemy = function(){ achUnlock('break'); return _be.apply(this, arguments); }; }
+{ const _dt = dungeonTake; dungeonTake = function(){ if (RUN && RUN.dungeon && RUN.dungeon.depth >= 3) achUnlock('dungeon'); return _dt.apply(this, arguments); }; }
+{ const _ab = afterBattle; afterBattle = function(){
+    try {
+      if (S && S.rank === 'boss' && RUN.act === 1) achUnlock('act1');
+      if (RUN.shirushi >= 5) achUnlock('shirushi5');
+      if ((RUN.gold || 0) >= 500) achUnlock('rich');
+      if (weakSeenCount() >= 10) achUnlock('weak10');
+      if ((RUN.allies || []).some(a => a.remote)) achUnlock('party');
+    } catch(e){}
+    return _ab.apply(this, arguments); }; }
+{ const _er = endRun; endRun = function(win){
+    try {
+      const j = curJob(), lv = danLv(), day = RUN && RUN.daily;
+      if (win) { achUnlock('clear'); if (lv >= 7) achUnlock('clear_dan7'); if (lv >= 10) achUnlock('clear_dan10');
+        const cj = load('bs2_clearjobs', {}); cj[j] = true; save('bs2_clearjobs', cj); if (['kenshi','shinobi','onmyo','miko'].every(k => cj[k])) achUnlock('all_jobs'); }
+      if (day && dailyScore(win) >= 500) achUnlock('daily500');
+    } catch(e){}
+    return _er.apply(this, arguments); }; }
+{ const _oo = openOv; openOv = function(html){ if (typeof html === 'string' && html.includes('完全粉砕ボーナス')) achUnlock('uchikowashi'); return _oo.apply(this, arguments); }; }
 </script>
 <script>
 /* アプリとして置いたときはオフラインでも遊べるようにする（claude.ai上では動かないので何もしない） */
