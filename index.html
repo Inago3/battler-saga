@@ -1273,7 +1273,7 @@ const JOBS = {
            desc:'毒・手数・分身の3系統。HPは低いが、軽いカードを連ねて戦う。'},
   onmyo:  {name:'陰陽師', novice:'見習い陰陽師', seal:'符', color:['#2F6B55','#5E9A82','#1E4A3A'], hp:60, basic:'jufu',
            desc:'式神・結界・呪の3系統。じわじわと場を支配して戦う。'},
-  miko:   {name:'巫女', novice:'見習い巫女', seal:'巫', color:['#C2557F','#DE8BAE','#8E3A5C'], hp:56, basic:'kagurasuzu',
+  miko:   {name:'巫女', novice:'見習い巫女', seal:'巫', color:['#C2557F','#DE8BAE','#8E3A5C'], hp:52, basic:'kagurasuzu',
            desc:'舞・祝詞・神降ろしの3系統。回復と強化で粘り強く戦う（マルチでは味方を支える役の予定）。'},
 };
 const BASIC_ATK = Object.values(JOBS).map(j => j.basic);
@@ -1620,7 +1620,7 @@ function usePotion(i){
 }
 const initDeck = j => Array(5).fill(JOBS[j].basic).concat(['guard','guard','guard','guard','kiai']);
 /* 段位：職業ごとに10段階。1段目は今の難易度、クリアで次の段が開く */
-const GAME_VER = '12/24-1';
+const GAME_VER = '12/24-2';
 const DAN = ['入門','初伝','中伝','奥伝','目録','免許','皆伝','師範','宗家','天下無双'];
 const DAN_RULE = ['敵のHP-20%・攻撃-1（練習）','敵のHP-10%','いつもの難易度','強敵のHP+10%・敵が「大技」を溜め、「背水」になる','雑兵のHP+10%・「仲間を呼ぶ」「鼓舞」する敵','幕の主のHP+10%・攻撃に「弱体化」が付く','開始時の最大HP-5・「双子」の敵（同じターンに倒さないと蘇る）','休息の回復30%→25%・雑兵の攻撃+1','強敵・幕の主の攻撃+1・開始時に呪い「迷い」','開始時の小判0・幕の主のHP+20%・仕掛けが増える'];
 let danMax = load('bs2_dan', {});
@@ -3372,7 +3372,7 @@ function fitEnemies(){
 }
 window.addEventListener('resize', () => { try { fitEnemies(); } catch(e){} });
 const TAKA_MAX = 10;   // 昂りの上限（狂戦士が強すぎたため）
-const KAGO_MAX = 4;    // 加護の上限（祝詞の巫女が強すぎたため）
+const KAGO_MAX = 3;    // 加護の上限（祝詞の巫女が強すぎたため）
 function render(){
   if (!S) return;
   if (S.P && S.P.taka > TAKA_MAX) S.P.taka = TAKA_MAX;
