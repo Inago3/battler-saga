@@ -1269,7 +1269,7 @@ const jobOf = id => { const d = CARDS[id]; return d && (d.job || LINE_JOB[d.line
 const JOBS = {
   kenshi: {name:'剣士', novice:'見習い剣士', seal:'侍', color:['#E8452F','#F07A5E','#C7341F'], hp:60, basic:'slash',
            desc:'構え・昂り・反撃の3系統。斬撃から多彩な剣技を閃く。'},
-  shinobi:{name:'忍',   novice:'見習い忍',   seal:'忍', color:['#1E50A2','#5B83C9','#163C7A'], hp:52, basic:'kunai',
+  shinobi:{name:'忍',   novice:'見習い忍',   seal:'忍', color:['#1E50A2','#5B83C9','#163C7A'], hp:56, basic:'kunai',
            desc:'毒・手数・分身の3系統。HPは低いが、軽いカードを連ねて戦う。'},
   onmyo:  {name:'陰陽師', novice:'見習い陰陽師', seal:'符', color:['#2F6B55','#5E9A82','#1E4A3A'], hp:60, basic:'jufu',
            desc:'式神・結界・呪の3系統。じわじわと場を支配して戦う。'},
@@ -1418,14 +1418,14 @@ const ENEMIES = {
   sanzoku:   {name:'山賊',       kanji:'賊', hp:34, rank:'zako',   pattern:[A(10,'棍棒'), B(5,'威嚇'), A(10,'棍棒')]},
   guardian:  {name:'鉄甲のガーディアン', kanji:'鉄', hp:85, rank:'strong', pattern:[B(12,'鉄壁'), A(12,'強打'), C('力溜め'), A(22,'渾身の一撃',1,true)]},
   onmyoji:   {name:'陰陽師',     kanji:'陰', hp:70, rank:'strong', pattern:[A(8,'狐火',2), B(15,'結界'), C('詠唱'), A(22,'業火',1,true)]},
-  daitengu:  {name:'大天狗',     kanji:'天', hp:150, rank:'boss',  pattern:[A(6,'羽ばたき',3), C('神通力'), A(24,'天狗風',1,true), B(14,'隠れ蓑')]},
+  daitengu:  {name:'大天狗',     kanji:'天', hp:135, rank:'boss',  pattern:[A(6,'羽ばたき',3), C('神通力'), A(20,'天狗風',1,true), B(14,'隠れ蓑')]},
   // 第二幕　山寺
   souhei:    {name:'僧兵',       kanji:'僧', hp:48, rank:'zako',   pattern:[A(12,'薙刀'), B(10,'読経'), A(12,'薙刀')]},
   bakegitsune:{name:'化け狐',    kanji:'狐', hp:42, rank:'zako',   pattern:[A(6,'狐火',2), C('化かし'), A(18,'噛みつき',1,true)]},
   kamaitachi:{name:'鎌鼬',       kanji:'鼬', hp:38, rank:'zako',   pattern:[A(5,'切り裂き',3), A(5,'切り裂き',3), B(8,'旋風')]},
   onimusha:  {name:'鬼武者',     kanji:'鬼', hp:120, rank:'strong', pattern:[A(16,'金棒'), C('雄叫び'), A(30,'鬼の一撃',1,true), B(15,'構え')]},
   yukionna:  {name:'雪女',       kanji:'雪', hp:100, rank:'strong', pattern:[Object.assign(A(7,'吹雪',3), {status:'kogoe', n:1}), B(20,'氷の結界'), C('凍てつく息'), A(28,'絶対零度',1,true)]},
-  nue:       {name:'鵺',         kanji:'鵺', hp:200, rank:'boss', passive:'raimei', passiveText:'1ターンに6枚目のカードを使うと雷鳴で6ダメージ',  pattern:[A(18,'雷撃'), C('妖気'), A(12,'雷雲',3,true), A(10,'尾の蛇',2)]},
+  nue:       {name:'鵺',         kanji:'鵺', hp:200, rank:'boss', passive:'raimei', passiveText:'1ターンに6枚目のカードを使うと雷鳴で6ダメージ',  pattern:[A(18,'雷撃'), C('妖気'), A(10,'雷雲',3,true), A(10,'尾の蛇',2)]},
   // 第三幕　魔城
   gaikotsu:  {name:'骸骨武者',   kanji:'骸', hp:60, rank:'zako',   pattern:[A(15,'錆刀'), A(15,'錆刀'), B(14,'骨の盾')]},
   ookumo:    {name:'大蜘蛛',     kanji:'蜘', hp:55, rank:'zako',   pattern:[A(9,'毒牙',2), Object.assign(C('糸を張る'), {status:'ito', n:2}), A(26,'捕食',1,true)]},
@@ -1628,7 +1628,7 @@ let danMax = load('bs2_dan', {});
 if (!load('bs2_dan_v2', false)) { Object.keys(danMax).forEach(j => danMax[j] = Math.min(10, (danMax[j] || 1) + 2)); save('bs2_dan', danMax); save('bs2_dan_v2', true); }
 const danOf = j => Math.min(10, Math.max(3, danMax[j] || 3));
 const danLv = () => (RUN && RUN.dan) || 1;
-const danHpMult = rank => { const lv = danLv(); return (lv === 1 ? .8 : lv === 2 ? .9 : 1) + (rank === 'strong' && lv >= 4 ? .1 : 0) + (rank === 'zako' && lv >= 5 ? .1 : 0) + (rank === 'boss' ? (lv >= 6 ? .1 : 0) + (lv >= 10 ? .2 : 0) : 0); };
+const danHpMult = rank => { const lv = danLv(); return (lv === 1 ? .8 : lv === 2 ? .9 : 1) + (rank === 'strong' && lv >= 4 ? .1 : 0) + (rank === 'zako' && lv >= 6 ? .1 : 0) + (rank === 'boss' ? (lv >= 6 ? .1 : 0) + (lv >= 10 ? .2 : 0) : 0); };
 const danAtk = rank => (danLv() === 1 ? -1 : 0) + ((rank === 'zako' && danLv() >= 8) || (rank !== 'zako' && danLv() >= 9) ? 1 : 0);
 const danLabel = (j, lv) => `${JOBS[j].name}・${DAN[lv - 1]}`;
 
