@@ -16,6 +16,7 @@ function addJob(o){
     if (l.fx) FX_LINE[k] = l.fx;
   }
   if (o.fxJob) FX_JOB[o.key] = o.fxJob;
+  if (o.art && o.artPoses) ART[o.art] = o.artPoses;
   JOB_ART[o.key] = o.art && ART[o.art] ? o.art : (o.artFallback || 'hero_kensi');
   for (const [id, c] of Object.entries(o.cards)) {
     if (!c.job && !c.line) c.job = o.key;
@@ -65,6 +66,7 @@ addJob({
   job: {name:'弓取', novice:'見習い弓取', seal:'弓', color:['#6E8B2E','#A3BC5C','#4E6420'], hp:57, basic:'yIru',
         desc:'射術・番え・風読の3系統。狙いを溜めて、ブロックを貫く一矢で仕留める。狙い3以上で攻撃がブロック無視になる。'},
   art: 'ally_yumi',
+  artPoses: ['attack','down','flash','guard','hit','idle'],
   fxJob: 'wind',
   lines: {
     shajutsu: {label:'射術', fx:'slash', style:{name:'射手',   passive:'戦闘開始時に狙い+2。射術の要（天穿ち・那須の一矢）の閃き率×1.5', icon:'🎯'}},
@@ -381,9 +383,9 @@ addJob({
 const UN_MAX = 5;
 const un = n => { S.P.un = Math.max(0, Math.min(UN_MAX, (S.P.un || 0) + n)); };
 const tsuke = n => { S.P.tsuke = Math.max(0, (S.P.tsuke || 0) + n); };
-// 丁半：当たりの確率は55%＋運×10%（最大90%）
+// 丁半：当たりの確率は60%＋運×10%（最大90%）
 function roll(){
-  let p = 0.55 + 0.1 * (S.P.un || 0) + (S.style === 'chouhan' ? 0.1 : 0);
+  let p = 0.6 + 0.1 * (S.P.un || 0) + (S.style === 'chouhan' ? 0.1 : 0);
   const hit = (S.t && S.t.ikasama) || Math.random() < Math.min(0.9, p);
   floatAt(areaEl(), hit ? '🎲 丁！ 当たり' : '🎲 半… 外れ', hit ? '#F7B500' : '#8fb7e6');
   if (hit) { S.t.hits = (S.t.hits || 0) + 1; se('coin', .4); }
@@ -392,19 +394,19 @@ function roll(){
 
 addJob({
   key: 'bakuto',
-  job: {name:'博徒', novice:'見習い博徒', seal:'博', color:['#7B3FA0','#B37AD0','#55267A'], hp:58, basic:'bHaru',
+  job: {name:'博徒', novice:'見習い博徒', seal:'博', color:['#7B3FA0','#B37AD0','#55267A'], hp:62, basic:'bHaru',
         desc:'丁半・役作・ツケの3系統。カードの多くは丁半で当たると強くなる。運を溜めるほど当たりやすく、ツケで今の力を前借りする。'},
   art: 'ally_bakuto',
   fxJob: 'slash',
   lines: {
     chouhan: {label:'丁半', fx:'slash', style:{name:'丁半博打', passive:'丁半の当たる確率+10%。丁半の要（ピンゾロ・イカサマ）の閃き率×1.5', icon:'🎲'}},
     yaku:    {label:'役作', fx:'light', style:{name:'縁起者',   passive:'戦闘開始時に運+2。役作の要（役満・開運）の閃き率×1.5', icon:'🀄'}},
-    tsukeL:  {label:'ツケ', fx:'shadow', style:{name:'踏み倒し屋', passive:'ツケで失うHPが半分になる。ツケの要（大踏み倒し・徳政令）の閃き率×1.5', icon:'📜'}},
+    tsukeL:  {label:'ツケ', fx:'shadow', style:{name:'踏み倒し屋', passive:'ツケで失うHPがさらに半分になる。ツケの要（大踏み倒し・徳政令）の閃き率×1.5', icon:'📜'}},
   },
   cards: {
     bHaru:     {name:'張る',     cost:1, type:'atk',   cls:'basic', job:'bakuto', desc:'5ダメージ 丁半：当たりならさらに5ダメージ'},
     // 丁半
-    bChouhan:  {name:'丁半博打', cost:1, type:'atk',   cls:'sup', line:'chouhan', desc:'7ダメージ 当たりならもう1回'},
+    bChouhan:  {name:'丁半博打', cost:1, type:'atk',   cls:'sup', line:'chouhan', desc:'8ダメージ 当たりならもう1回'},
     bSaifuri:  {name:'賽振り',   cost:0, type:'skill', cls:'sup', line:'chouhan', desc:'当たりならマナ+1、外れなら1枚引く'},
     bTsubo:    {name:'壺振り',   cost:1, type:'def',   cls:'sup', line:'chouhan', desc:'ブロック+7 当たりならさらにブロック+6'},
     bKakekin:  {name:'掛け金',   cost:2, type:'atk',   cls:'sup', line:'chouhan', desc:'当たりなら22ダメージ、外れなら8ダメージ'},
@@ -447,7 +449,7 @@ addJob({
     bKakegoe:  {name:'掛け声',   cost:1, type:'skill', cls:'sup', job:'bakuto', coop:true, desc:'当たりなら全員のHP+4、外れなら全員にブロック+4'},
   },
   upg: {
-    bHaru:'8ダメージ 丁半：当たりならさらに8ダメージ', bChouhan:'9ダメージ 当たりならもう1回', bSaifuri:'当たりならマナ+1 1枚引く、外れなら2枚引く',
+    bHaru:'8ダメージ 丁半：当たりならさらに8ダメージ', bChouhan:'11ダメージ 当たりならもう1回', bSaifuri:'当たりならマナ+1 1枚引く、外れなら2枚引く',
     bTsubo:'ブロック+10 当たりならさらにブロック+8', bKakekin:'当たりなら28ダメージ、外れなら11ダメージ',
     bEngi:'運+3', bManekite:'運+1 2枚引く', bZorome:'9ダメージ 運+1', bGankake:'ブロック+10 運+1',
     bFumitaoshi:'マナ+2 ツケ+2', bKariire:'3枚引く ツケ+2', bHensai:'ツケを全て返し、返したツケ×3のブロック（最低ブロック+6）', bOshitsuke:'8ダメージ 敵に呪+ツケ ツケを0にする',
@@ -478,7 +480,7 @@ addJob({
   },
   fx: {
     bHaru:     u => { attack(u ? 8 : 5); if (roll()) attack(u ? 8 : 5); },
-    bChouhan:  u => { attack(u ? 9 : 7); if (roll()) attack(u ? 9 : 7); },
+    bChouhan:  u => { attack(u ? 11 : 8); if (roll()) attack(u ? 11 : 8); },
     bSaifuri:  u => { if (roll()) { S.mana += 1; if (u) drawN(1); } else drawN(u ? 2 : 1); },
     bTsubo:    u => { gainBlock(u ? 10 : 7); if (roll()) gainBlock(u ? 8 : 6); },
     bKakekin:  u => attack(roll() ? (u ? 28 : 22) : (u ? 11 : 8)),
@@ -522,9 +524,9 @@ addJob({
     bFumitaoshi:(P) => (P.tsuke || 0) >= 6 || P.hp < P.max * 0.3 ? 0 : 5,
   },
   grow: [/運/],
-  gloss: [['丁半', '博徒のカードの多くは、使うと丁半を振る。当たる確率は55%で、運1につき+10%（最大90%）。'],
+  gloss: [['丁半', '博徒のカードの多くは、使うと丁半を振る。当たる確率は60%で、運1につき+10%（最大90%）。'],
           ['運', '博徒の縁起。丁半が当たりやすくなる。役満などで使う。最大5。'],
-          ['ツケ', '前借りした分の払い。自分のターン終了時、ツケと同じだけHPを失い（ブロック無視・HP1で止まる）、ツケが半分になる。']],
+          ['ツケ', '前借りした分の払い。自分のターン終了時、ツケの半分だけHPを失い（ブロック無視・HP1で止まる）、ツケが半分になる。']],
   chip: P => (P.un ? `<span class="chip kamae">運 ${P.un}</span>` : '') + (P.tsuke ? `<span class="chip cnt">ツケ ${P.tsuke}</span>` : ''),
   row: (P, row) => (P.un ? row('運', P.un, GL['運']) : '') + (P.tsuke ? row('ツケ', P.tsuke, GL['ツケ']) : ''),
   snap: () => ({un: S.P.un || 0, tsuke: S.P.tsuke || 0}),
@@ -532,7 +534,7 @@ addJob({
     battleStart: () => { if (S.style === 'yaku') { un(2); addLog('縁起者：運+2'); } },
     turnEnd: async () => {
       const t = S.P.tsuke || 0; if (!t) return;
-      const lose = S.style === 'tsukeL' ? Math.ceil(t / 2) : t;
+      const lose = S.style === 'tsukeL' ? Math.ceil(t / 4) : Math.ceil(t / 2);
       loseHp(lose); addLog(`ツケの取り立て：HP-${lose}`); S.P.tsuke = Math.floor(t / 2);
       render(); await sleep(160);
     },
@@ -564,7 +566,7 @@ enemyAct = async function(e, opt = {}){
 addJob({
   key: 'karakuri',
   job: {name:'からくり師', novice:'見習いからくり師', seal:'機', color:['#2F7F86','#62B5BA','#1E5A60'], hp:58, basic:'rHari',
-        desc:'人形・仕掛け・改造の3系統。木偶はターン終了時に攻撃し、鉄甲は毎ターンブロックをくれる。仕掛けは敵の攻撃に反撃する。改造で全部が強くなる。'},
+        desc:'人形・仕掛け・改造の3系統。戦闘開始時に木偶を1体連れている。木偶はターン終了時に攻撃し、鉄甲は毎ターンブロックをくれる。仕掛けは敵の攻撃に反撃する。改造で全部が強くなる。'},
   art: 'ally_karakuri',
   fxJob: 'seal',
   lines: {
@@ -700,6 +702,7 @@ addJob({
   snap: () => ({gear: S.P.gear || 0, deku: S.P.deku || 0, tekko: S.P.tekko || 0, wana: S.P.wana || 0, kaizo: S.P.kaizo || 0}),
   hooks: {
     battleStart: () => {
+      if (curMemberJob() === 'karakuri') kr('deku', 1);
       if (S.style === 'ningyo') { kr('deku', 1); addLog('人形遣い：木偶+1'); }
       if (S.style === 'shikake') { kr('wana', 2); addLog('罠師：仕掛け+2'); }
       if (S.style === 'kaizo') { kr('gear', 3); addLog('機巧師：歯車+3'); }
