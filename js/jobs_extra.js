@@ -231,7 +231,7 @@ function burnOne(){
 
 addJob({
   key: 'kaji',
-  job: {name:'鍛冶師', novice:'見習い鍛冶師', seal:'鍛', color:['#9A4E25','#D08552','#6A3115'], hp:62, basic:'kUtsu',
+  job: {name:'鍛冶師', novice:'見習い鍛冶師', seal:'鍛', color:['#9A4E25','#D08552','#6A3115'], hp:60, basic:'kUtsu',
         desc:'打鍵・焼入・炉心の3系統。余熱が毎ターンのブロックになる。戦闘中に手札を焼き入れして強くする、打たれ強い盾役。'},
   art: 'ally_kaji',
   fxJob: 'slash',
@@ -381,9 +381,9 @@ addJob({
 const UN_MAX = 5;
 const un = n => { S.P.un = Math.max(0, Math.min(UN_MAX, (S.P.un || 0) + n)); };
 const tsuke = n => { S.P.tsuke = Math.max(0, (S.P.tsuke || 0) + n); };
-// 丁半：当たりの確率は50%＋運×10%（最大90%）
+// 丁半：当たりの確率は55%＋運×10%（最大90%）
 function roll(){
-  let p = 0.5 + 0.1 * (S.P.un || 0) + (S.style === 'chouhan' ? 0.1 : 0);
+  let p = 0.55 + 0.1 * (S.P.un || 0) + (S.style === 'chouhan' ? 0.1 : 0);
   const hit = (S.t && S.t.ikasama) || Math.random() < Math.min(0.9, p);
   floatAt(areaEl(), hit ? '🎲 丁！ 当たり' : '🎲 半… 外れ', hit ? '#F7B500' : '#8fb7e6');
   if (hit) { S.t.hits = (S.t.hits || 0) + 1; se('coin', .4); }
@@ -392,7 +392,7 @@ function roll(){
 
 addJob({
   key: 'bakuto',
-  job: {name:'博徒', novice:'見習い博徒', seal:'博', color:['#7B3FA0','#B37AD0','#55267A'], hp:56, basic:'bHaru',
+  job: {name:'博徒', novice:'見習い博徒', seal:'博', color:['#7B3FA0','#B37AD0','#55267A'], hp:58, basic:'bHaru',
         desc:'丁半・役作・ツケの3系統。カードの多くは丁半で当たると強くなる。運を溜めるほど当たりやすく、ツケで今の力を前借りする。'},
   art: 'ally_bakuto',
   fxJob: 'slash',
@@ -402,11 +402,11 @@ addJob({
     tsukeL:  {label:'ツケ', fx:'shadow', style:{name:'踏み倒し屋', passive:'ツケで失うHPが半分になる。ツケの要（大踏み倒し・徳政令）の閃き率×1.5', icon:'📜'}},
   },
   cards: {
-    bHaru:     {name:'張る',     cost:1, type:'atk',   cls:'basic', job:'bakuto', desc:'4ダメージ 丁半：当たりならさらに4ダメージ'},
+    bHaru:     {name:'張る',     cost:1, type:'atk',   cls:'basic', job:'bakuto', desc:'5ダメージ 丁半：当たりならさらに5ダメージ'},
     // 丁半
     bChouhan:  {name:'丁半博打', cost:1, type:'atk',   cls:'sup', line:'chouhan', desc:'7ダメージ 当たりならもう1回'},
     bSaifuri:  {name:'賽振り',   cost:0, type:'skill', cls:'sup', line:'chouhan', desc:'当たりならマナ+1、外れなら1枚引く'},
-    bTsubo:    {name:'壺振り',   cost:1, type:'def',   cls:'sup', line:'chouhan', desc:'ブロック+6 当たりならさらにブロック+6'},
+    bTsubo:    {name:'壺振り',   cost:1, type:'def',   cls:'sup', line:'chouhan', desc:'ブロック+7 当たりならさらにブロック+6'},
     bKakekin:  {name:'掛け金',   cost:2, type:'atk',   cls:'sup', line:'chouhan', desc:'当たりなら22ダメージ、外れなら8ダメージ'},
     // 役作
     bEngi:     {name:'縁起担ぎ', cost:1, type:'skill', cls:'sup', line:'yaku', desc:'運+2'},
@@ -447,8 +447,8 @@ addJob({
     bKakegoe:  {name:'掛け声',   cost:1, type:'skill', cls:'sup', job:'bakuto', coop:true, desc:'当たりなら全員のHP+4、外れなら全員にブロック+4'},
   },
   upg: {
-    bHaru:'6ダメージ 丁半：当たりならさらに6ダメージ', bChouhan:'9ダメージ 当たりならもう1回', bSaifuri:'当たりならマナ+1 1枚引く、外れなら2枚引く',
-    bTsubo:'ブロック+8 当たりならさらにブロック+8', bKakekin:'当たりなら28ダメージ、外れなら11ダメージ',
+    bHaru:'8ダメージ 丁半：当たりならさらに8ダメージ', bChouhan:'9ダメージ 当たりならもう1回', bSaifuri:'当たりならマナ+1 1枚引く、外れなら2枚引く',
+    bTsubo:'ブロック+10 当たりならさらにブロック+8', bKakekin:'当たりなら28ダメージ、外れなら11ダメージ',
     bEngi:'運+3', bManekite:'運+1 2枚引く', bZorome:'9ダメージ 運+1', bGankake:'ブロック+10 運+1',
     bFumitaoshi:'マナ+2 ツケ+2', bKariire:'3枚引く ツケ+2', bHensai:'ツケを全て返し、返したツケ×3のブロック（最低ブロック+6）', bOshitsuke:'8ダメージ 敵に呪+ツケ ツケを0にする',
     bNidanbari:'6ダメージ×2 当たりなら×3', bOome:'14ダメージ 当たりなら運+2', bOobakuchi:'24ダメージ 当たりなら2倍',
@@ -477,10 +477,10 @@ addJob({
     bShakkin:   pre => (pre.tsuke || 0) >= 3,
   },
   fx: {
-    bHaru:     u => { attack(u ? 6 : 4); if (roll()) attack(u ? 6 : 4); },
+    bHaru:     u => { attack(u ? 8 : 5); if (roll()) attack(u ? 8 : 5); },
     bChouhan:  u => { attack(u ? 9 : 7); if (roll()) attack(u ? 9 : 7); },
     bSaifuri:  u => { if (roll()) { S.mana += 1; if (u) drawN(1); } else drawN(u ? 2 : 1); },
-    bTsubo:    u => { gainBlock(u ? 8 : 6); if (roll()) gainBlock(u ? 8 : 6); },
+    bTsubo:    u => { gainBlock(u ? 10 : 7); if (roll()) gainBlock(u ? 8 : 6); },
     bKakekin:  u => attack(roll() ? (u ? 28 : 22) : (u ? 11 : 8)),
     bEngi:     u => un(u ? 3 : 2),
     bManekite: u => { un(1); drawN(u ? 2 : 1); },
@@ -522,7 +522,7 @@ addJob({
     bFumitaoshi:(P) => (P.tsuke || 0) >= 6 || P.hp < P.max * 0.3 ? 0 : 5,
   },
   grow: [/運/],
-  gloss: [['丁半', '博徒のカードの多くは、使うと丁半を振る。当たる確率は50%で、運1につき+10%（最大90%）。'],
+  gloss: [['丁半', '博徒のカードの多くは、使うと丁半を振る。当たる確率は55%で、運1につき+10%（最大90%）。'],
           ['運', '博徒の縁起。丁半が当たりやすくなる。役満などで使う。最大5。'],
           ['ツケ', '前借りした分の払い。自分のターン終了時、ツケと同じだけHPを失い（ブロック無視・HP1で止まる）、ツケが半分になる。']],
   chip: P => (P.un ? `<span class="chip kamae">運 ${P.un}</span>` : '') + (P.tsuke ? `<span class="chip cnt">ツケ ${P.tsuke}</span>` : ''),
@@ -535,6 +535,181 @@ addJob({
       const lose = S.style === 'tsukeL' ? Math.ceil(t / 2) : t;
       loseHp(lose); addLog(`ツケの取り立て：HP-${lose}`); S.P.tsuke = Math.floor(t / 2);
       render(); await sleep(160);
+    },
+  },
+});
+
+/* =========================================================
+   からくり師：人形と仕掛けを置き、改造で育てて自動で戦わせる
+   ========================================================= */
+const KR = {gear:10, deku:4, tekko:3, wana:8, kaizo:5};
+const kr = (k, n) => { S.P[k] = Math.max(0, Math.min(KR[k], (S.P[k] || 0) + n)); };
+const dekuDmg = () => 5 + 2 * (S.P.kaizo || 0);
+const tekkoBlk = () => 5 + 2 * (S.P.kaizo || 0);
+const wanaDmg = () => 6 + 2 * (S.P.kaizo || 0);
+async function dekuAttack(times = 1){
+  for (let r = 0; r < times; r++) for (let k = 0; k < (S.P.deku || 0); k++) { if (!S || S.over || !tgt()) return; rawEnemy(dekuDmg()); render(); await sleep(120); if (!S || S.over) return; }
+}
+// 仕掛け：敵が攻撃してきたら、その敵に先にダメージを与える（1回で1つ使う）
+const _enemyAct = enemyAct;
+enemyAct = async function(e, opt = {}){
+  const it = intentOf(e);
+  if (it.k === 'atk' && (S.P.wana || 0) > 0 && e.hp > 0) {
+    S.P.wana--; rawEnemy(wanaDmg(), e); addLog(`仕掛けが作動！ ${eName(e)}に${wanaDmg()}ダメージ`, 'flashTxt'); render(); await sleep(200);
+    if (e.hp <= 0) return;
+  }
+  return _enemyAct(e, opt);
+};
+
+addJob({
+  key: 'karakuri',
+  job: {name:'からくり師', novice:'見習いからくり師', seal:'機', color:['#2F7F86','#62B5BA','#1E5A60'], hp:58, basic:'rHari',
+        desc:'人形・仕掛け・改造の3系統。木偶はターン終了時に攻撃し、鉄甲は毎ターンブロックをくれる。仕掛けは敵の攻撃に反撃する。改造で全部が強くなる。'},
+  art: 'ally_karakuri',
+  fxJob: 'seal',
+  lines: {
+    ningyo:  {label:'人形',   fx:'paper', style:{name:'人形遣い', passive:'戦闘開始時に木偶+1。人形の要（百鬼夜行・鉄甲兵団）の閃き率×1.5', icon:'🎎'}},
+    shikake: {label:'仕掛け', fx:'seal',  style:{name:'罠師',     passive:'戦闘開始時に仕掛け+2。仕掛けの要（千手落とし・連動機構）の閃き率×1.5', icon:'🪤'}},
+    kaizo:   {label:'改造',   fx:'light', style:{name:'機巧師',   passive:'戦闘開始時に歯車+3。改造の要（極ノ型・大絡繰）の閃き率×1.5', icon:'⚙️'}},
+  },
+  cards: {
+    rHari:     {name:'仕込み針', cost:1, type:'atk',   cls:'basic', job:'karakuri', desc:'6ダメージ 歯車+1'},
+    // 人形
+    rDeku:     {name:'木偶作り', cost:1, type:'skill', cls:'sup', line:'ningyo', desc:'木偶+1（ターン終了時に攻撃）'},
+    rTekko:    {name:'鉄甲人形', cost:1, type:'skill', cls:'sup', line:'ningyo', desc:'鉄甲+1（ターン開始時にブロック）'},
+    rKarasu:   {name:'鴉人形',   cost:1, type:'atk',   cls:'sup', line:'ningyo', desc:'6ダメージ 木偶がいれば1枚引く'},
+    rKumite:   {name:'組手',     cost:1, type:'def',   cls:'sup', line:'ningyo', desc:'ブロック+5 人形1体につきブロック+2'},
+    // 仕掛け
+    rOtoshi:   {name:'落とし穴', cost:1, type:'skill', cls:'sup', line:'shikake', desc:'仕掛け+2'},
+    rAmi:      {name:'絡繰網',   cost:1, type:'def',   cls:'sup', line:'shikake', desc:'ブロック+6 仕掛け+1'},
+    rBakuha:   {name:'爆破',     cost:1, type:'atk',   cls:'sup', line:'shikake', desc:'仕掛けを全て起動し、1つにつき敵全体に4ダメージ（最低1回）'},
+    rNaruko:   {name:'鳴子',     cost:0, type:'skill', cls:'sup', line:'shikake', desc:'仕掛け+1 1枚引く'},
+    // 改造
+    rAtsume:   {name:'歯車集め', cost:0, type:'skill', cls:'sup', line:'kaizo', desc:'歯車+2'},
+    rKaizo:    {name:'改造',     cost:1, type:'skill', cls:'sup', line:'kaizo', desc:'歯車を3使い、改造+1（足りなければ歯車+2）'},
+    rNijuu:    {name:'二重歯車', cost:1, type:'skill', cls:'sup', line:'kaizo', desc:'このターン終了時、木偶がもう一度攻撃する 歯車+1'},
+    rSeibi:    {name:'整備',     cost:1, type:'def',   cls:'sup', line:'kaizo', desc:'ブロック+6 歯車+1'},
+    // 閃き（基本技から）
+    rRenbari:  {name:'連射針',   cost:1, type:'atk',  cls:'flash', job:'karakuri', from:'rHari', desc:'4ダメージ×2 歯車+1', hint:'同じターンに2枚目以降の仕込み針を使う'},
+    rDokubari: {name:'毒針',     cost:1, type:'atk',  cls:'flash', job:'karakuri', from:'rHari', desc:'6ダメージ 毒3 歯車+1', hint:'歯車3以上で仕込み針を使う'},
+    rSenbon:   {name:'千本針',   cost:2, type:'atk',  cls:'upper', job:'karakuri', from:'rRenbari', desc:'3ダメージ×6 歯車+2', hint:'強敵・ボス戦で連射針を使う'},
+    // 要の技
+    rHyakki:   {name:'絡繰・百鬼夜行', cost:1, type:'atk', cls:'key', line:'ningyo', from:'rDeku', desc:'木偶+1 すべての木偶が今すぐ2回攻撃', hint:'木偶2体以上で木偶作りを使う'},
+    rHeidan:   {name:'鉄甲兵団', cost:1, type:'def',   cls:'key', line:'ningyo', from:'rTekko', desc:'鉄甲1体につきブロック+8', hint:'鉄甲2体以上で鉄甲人形を使う'},
+    rSenju:    {name:'千手落とし', cost:2, type:'atk', cls:'key', line:'shikake', from:'rBakuha', desc:'仕掛けを全て起動し、1つにつき敵全体に8ダメージ', hint:'仕掛け3以上で爆破を使う'},
+    rRendou:   {name:'連動機構', cost:1, type:'skill', cls:'key', line:'shikake', from:'rOtoshi', desc:'仕掛けを2倍（最大8）', hint:'仕掛け2以上で落とし穴を使う'},
+    rKiwame:   {name:'極ノ型',   cost:1, type:'skill', cls:'key', line:'kaizo', from:'rKaizo', exhaust:true, desc:'改造+2', hint:'歯車5以上で改造を使う'},
+    rOokarakuri:{name:'大絡繰',  cost:2, type:'atk',   cls:'key', line:'kaizo', from:'rAtsume', desc:'歯車×4のダメージ 歯車を全て使う', hint:'歯車6以上で歯車集めを使う'},
+    // 段位6から
+    rKasa:     {name:'仕込み傘', cost:1, type:'def',  cls:'flash', job:'karakuri', from:'rHari', minDan:6, desc:'ブロック+8 仕掛け+1', hint:'敵が力を溜めているときに仕込み針を使う'},
+    rKuroko:   {name:'黒子',     cost:1, type:'atk',  cls:'flash', job:'karakuri', from:'rHari', minDan:6, desc:'6ダメージ 木偶+1', hint:'このターン3枚目以降に仕込み針を使う'},
+    rTaishou:  {name:'機巧大将', cost:2, type:'skill', cls:'upper', job:'karakuri', from:'rKuroko', minDan:6, desc:'木偶+2 鉄甲+1', hint:'強敵・ボス戦で黒子を使う'},
+    rMamori:   {name:'守り人形', cost:1, type:'def',   cls:'key', line:'ningyo', from:'rKumite', minDan:6, desc:'人形1体につきブロック+5', hint:'人形3体以上で組手を使う'},
+    rAmiage:   {name:'網掛け',   cost:1, type:'def',   cls:'key', line:'shikake', from:'rAmi', minDan:6, desc:'ブロック+10 仕掛け+3', hint:'HPが半分以下のときに絡繰網を使う'},
+    rTensai:   {name:'天才機巧', cost:0, type:'skill', cls:'key', line:'kaizo', from:'rSeibi', minDan:6, exhaust:true, desc:'歯車+5 改造+1', hint:'歯車4以上で整備を使う'},
+    // 解放で増えるカード
+    rSanpou:   {name:'三方砲',   cost:1, type:'atk',   cls:'sup', job:'karakuri', lock:1, desc:'敵全体に5ダメージ'},
+    rZenmai:   {name:'ぜんまい', cost:1, type:'skill', cls:'sup', line:'kaizo',   lock:2, desc:'歯車+2 2枚引く'},
+    rYashiki:  {name:'からくり屋敷', cost:1, type:'def', cls:'sup', line:'shikake', lock:3, desc:'ブロック+8 仕掛け+2'},
+    rOoningyo: {name:'大人形',   cost:2, type:'skill', cls:'sup', line:'ningyo',  lock:4, desc:'木偶+2'},
+    rTanegashima:{name:'種子島', cost:2, type:'atk',   cls:'sup', job:'karakuri', lock:5, desc:'20ダメージ 歯車+1'},
+    // 協力プレイ
+    rGoei:     {name:'護衛人形', cost:1, type:'def',   cls:'sup', job:'karakuri', coop:true, desc:'全員にブロック+4 鉄甲+1'},
+    rKyoudou:  {name:'協同機構', cost:1, type:'def',   cls:'sup', job:'karakuri', coop:true, desc:'全員にブロック+3 仕掛け+2'},
+  },
+  upg: {
+    rHari:'9ダメージ 歯車+1', rDeku:'木偶+1 歯車+1（ターン終了時に攻撃）', rTekko:'鉄甲+1 ブロック+4（ターン開始時にブロック）', rKarasu:'9ダメージ 木偶がいれば1枚引く', rKumite:'ブロック+7 人形1体につきブロック+3',
+    rOtoshi:'仕掛け+3', rAmi:'ブロック+9 仕掛け+1', rBakuha:'仕掛けを全て起動し、1つにつき敵全体に6ダメージ（最低1回）', rNaruko:'仕掛け+1 2枚引く',
+    rAtsume:'歯車+3', rKaizo:{cost:0}, rNijuu:'このターン終了時、木偶がもう一度攻撃する 歯車+2', rSeibi:'ブロック+9 歯車+1',
+    rRenbari:'6ダメージ×2 歯車+1', rDokubari:'9ダメージ 毒4 歯車+1', rSenbon:'4ダメージ×6 歯車+2', rHyakki:{cost:0}, rHeidan:'鉄甲1体につきブロック+11',
+    rSenju:'仕掛けを全て起動し、1つにつき敵全体に11ダメージ', rRendou:{cost:0}, rKiwame:'改造+3', rOokarakuri:'歯車×5のダメージ 歯車を全て使う',
+    rKasa:'ブロック+11 仕掛け+1', rKuroko:'9ダメージ 木偶+1', rTaishou:'木偶+2 鉄甲+2', rMamori:'人形1体につきブロック+7', rAmiage:'ブロック+14 仕掛け+3', rTensai:'歯車+7 改造+1',
+    rSanpou:'敵全体に7ダメージ', rZenmai:'歯車+3 2枚引く', rYashiki:'ブロック+11 仕掛け+2', rOoningyo:{cost:1}, rTanegashima:'27ダメージ 歯車+1',
+    rGoei:'全員にブロック+6 鉄甲+1', rKyoudou:'全員にブロック+5 仕掛け+2',
+  },
+  cond: {
+    rRenbari:  pre => S.t.slash >= 2,
+    rDokubari: pre => (pre.gear || 0) >= 3,
+    rSenbon:   pre => S.rank !== 'zako',
+    rHyakki:   pre => (pre.deku || 0) >= 2,
+    rHeidan:   pre => (pre.tekko || 0) >= 2,
+    rSenju:    pre => (pre.wana || 0) >= 3,
+    rRendou:   pre => (pre.wana || 0) >= 2,
+    rKiwame:   pre => (pre.gear || 0) >= 5,
+    rOokarakuri:pre => (pre.gear || 0) >= 6,
+    rKasa:     pre => aura(),
+    rKuroko:   pre => pre.played >= 2,
+    rTaishou:  pre => S.rank !== 'zako',
+    rMamori:   pre => (pre.deku || 0) + (pre.tekko || 0) >= 3,
+    rAmiage:   pre => pre.hp <= S.P.max * 0.5,
+    rTensai:   pre => (pre.gear || 0) >= 4,
+  },
+  fx: {
+    rHari:     u => { attack(u ? 9 : 6); kr('gear', 1); },
+    rDeku:     u => { kr('deku', 1); if (u) kr('gear', 1); },
+    rTekko:    u => { kr('tekko', 1); if (u) gainBlock(4); },
+    rKarasu:   u => { attack(u ? 9 : 6); if (S.P.deku) drawN(1); },
+    rKumite:   u => gainBlock((u ? 7 : 5) + ((S.P.deku || 0) + (S.P.tekko || 0)) * (u ? 3 : 2)),
+    rOtoshi:   u => kr('wana', u ? 3 : 2),
+    rAmi:      u => { gainBlock(u ? 9 : 6); kr('wana', 1); },
+    rBakuha:   u => { const n = Math.max(1, S.P.wana || 0); S.P.wana = 0; for (let k = 0; k < n; k++) allEnemies((u ? 6 : 4) + 2 * (S.P.kaizo || 0)); },
+    rNaruko:   u => { kr('wana', 1); drawN(u ? 2 : 1); },
+    rAtsume:   u => kr('gear', u ? 3 : 2),
+    rKaizo:    () => { if ((S.P.gear || 0) >= 3) { S.P.gear -= 3; kr('kaizo', 1); floatAt(areaEl(), '改造+1', '#62B5BA'); } else kr('gear', 2); },
+    rNijuu:    u => { S.t.dekuTwice = true; kr('gear', u ? 2 : 1); },
+    rSeibi:    u => { gainBlock(u ? 9 : 6); kr('gear', 1); },
+    rRenbari:  u => { attack(u ? 6 : 4, 2); kr('gear', 1); },
+    rDokubari: u => { attack(u ? 9 : 6); poison(u ? 4 : 3); kr('gear', 1); },
+    rSenbon:   u => { attack(u ? 4 : 3, 6); kr('gear', 2); },
+    rHyakki:   () => { kr('deku', 1); for (let r = 0; r < 2; r++) for (let k = 0; k < S.P.deku; k++) if (tgt()) rawEnemy(dekuDmg()); quake(); },
+    rHeidan:   u => gainBlock((S.P.tekko || 0) * (u ? 11 : 8)),
+    rSenju:    u => { const n = S.P.wana || 0; S.P.wana = 0; for (let k = 0; k < n; k++) allEnemies((u ? 11 : 8) + 2 * (S.P.kaizo || 0)); quake(); },
+    rRendou:   () => { S.P.wana = Math.min(KR.wana, (S.P.wana || 0) * 2); },
+    rKiwame:   u => kr('kaizo', u ? 3 : 2),
+    rOokarakuri:u => { const v = (S.P.gear || 0) * (u ? 5 : 4); S.P.gear = 0; attack(v); quake(); },
+    rKasa:     u => { gainBlock(u ? 11 : 8); kr('wana', 1); },
+    rKuroko:   u => { attack(u ? 9 : 6); kr('deku', 1); },
+    rTaishou:  u => { kr('deku', 2); kr('tekko', u ? 2 : 1); },
+    rMamori:   u => gainBlock(((S.P.deku || 0) + (S.P.tekko || 0)) * (u ? 7 : 5)),
+    rAmiage:   u => { gainBlock(u ? 14 : 10); kr('wana', 3); },
+    rTensai:   u => { kr('gear', u ? 7 : 5); kr('kaizo', 1); },
+    rSanpou:   u => allEnemies((u ? 7 : 5) + bonusAtk()),
+    rZenmai:   u => { kr('gear', u ? 3 : 2); drawN(2); },
+    rYashiki:  u => { gainBlock(u ? 11 : 8); kr('wana', 2); },
+    rOoningyo: () => kr('deku', 2),
+    rTanegashima:u => { attack(u ? 27 : 20); kr('gear', 1); },
+    rGoei:     u => { eachMember(P => { P.block += u ? 6 : 4; }, '盾+' + (u ? 6 : 4)); kr('tekko', 1); },
+    rKyoudou:  u => { eachMember(P => { P.block += u ? 5 : 3; }, '盾+' + (u ? 5 : 3)); kr('wana', 2); },
+  },
+  pay: {
+    rBakuha:     (P, d, ctx) => Math.max(1, P.wana || 0) * ((d.up ? 6 : 4) + 2 * (P.kaizo || 0)) * ctx.n - ((P.wana || 0) < 2 ? 4 : 0),
+    rSenju:      (P, d, ctx) => (P.wana || 0) * ((d.up ? 11 : 8) + 2 * (P.kaizo || 0)) * ctx.n,
+    rOokarakuri: (P, d) => (P.gear || 0) * (d.up ? 5 : 4) - ((P.gear || 0) < 5 ? 8 : 0),
+    rKaizo:      (P) => (P.gear || 0) >= 3 ? 6 + (P.deku || 0) * 2 + (P.tekko || 0) : 3,
+    rHeidan:     (P, d, ctx) => Math.min((P.tekko || 0) * (d.up ? 11 : 8), ctx.need + 4),
+    rMamori:     (P, d, ctx) => Math.min(((P.deku || 0) + (P.tekko || 0)) * (d.up ? 7 : 5), ctx.need + 4),
+  },
+  grow: [/木偶|鉄甲|仕掛け|改造|歯車/],
+  gloss: [['木偶', 'からくり師の攻撃人形。自分のターン終了時に、1体につき5ダメージ（改造1につき+2）。最大4体。'],
+          ['鉄甲', 'からくり師の守り人形。自分のターン開始時に、1体につきブロック+5（改造1につき+2）。最大3体。'],
+          ['仕掛け', '敵が攻撃してきたとき、その敵に先に6ダメージ（改造1につき+2）。1回の攻撃で1つ使う。最大8。'],
+          ['改造', '人形と仕掛けの強さが上がる。最大5。'],
+          ['歯車', 'からくり師の部品。改造や大絡繰で使う。最大10。']],
+  chip: P => ['deku','tekko','wana','kaizo','gear'].map(k => P[k] ? `<span class="chip kamae">${{deku:'木偶',tekko:'鉄甲',wana:'仕掛け',kaizo:'改造',gear:'歯車'}[k]} ${P[k]}</span>` : '').join(''),
+  row: (P, row) => [['deku','木偶'],['tekko','鉄甲'],['wana','仕掛け'],['kaizo','改造'],['gear','歯車']].map(([k, n]) => P[k] ? row(n, P[k], GL[n]) : '').join(''),
+  snap: () => ({gear: S.P.gear || 0, deku: S.P.deku || 0, tekko: S.P.tekko || 0, wana: S.P.wana || 0, kaizo: S.P.kaizo || 0}),
+  hooks: {
+    battleStart: () => {
+      if (S.style === 'ningyo') { kr('deku', 1); addLog('人形遣い：木偶+1'); }
+      if (S.style === 'shikake') { kr('wana', 2); addLog('罠師：仕掛け+2'); }
+      if (S.style === 'kaizo') { kr('gear', 3); addLog('機巧師：歯車+3'); }
+    },
+    turnStart: () => { if (S.P.tekko) { S.P.block += S.P.tekko * tekkoBlk(); addLog(`鉄甲：ブロック+${S.P.tekko * tekkoBlk()}`); } },
+    turnEnd: async () => {
+      if (!S.P.deku) return;
+      await dekuAttack(S.t && S.t.dekuTwice ? 2 : 1);
+      if (!S || S.over) return;
+      addLog(`${S.cur ? S.party[S.cur].name + 'の' : ''}木偶${S.P.deku}体が攻撃した`);
     },
   },
 });
