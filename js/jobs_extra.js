@@ -203,4 +203,340 @@ addJob({
   },
 });
 
+/* =========================================================
+   鍛冶師（かじし）：余熱でブロックを生み、戦闘中にカードを鍛え上げる盾役
+   ========================================================= */
+const NETSU_MAX = 10;
+const netsu = n => { S.P.netsu = Math.max(0, Math.min(NETSU_MAX, (S.P.netsu || 0) + n)); };
+const canUp = c => c && !CARDS[c.id].up && UPG[baseOf(c.id)] !== undefined && CARDS[c.id + '+'];
+// 手札のカードを、この戦闘のあいだだけ強化する（デッキはそのまま）
+function temperHand(n, filter){
+  const cs = S.hand.filter(c => canUp(c) && (!filter || filter(CARDS[c.id])));
+  // 高いカードから優先して鍛える
+  cs.sort((a, b) => CARDS[b.id].cost - CARDS[a.id].cost || Math.random() - .5);
+  let k = 0;
+  for (const c of cs.slice(0, n)) { c.id = c.id + '+'; k++; }
+  if (k) { floatAt(areaEl(), `焼き入れ×${k}`, '#E8833A'); if (S.style === 'yakiire') netsu(k); }
+  return k;
+}
+const upCount = () => [...S.hand, ...S.discard, ...S.draw].filter(c => CARDS[c.id] && CARDS[c.id].up).length;
+// いちばん要らないカードを1枚、炉にくべる（呪い・状態異常 → 基本カード → 安いカード）
+function burnOne(){
+  if (!S.hand.length) return false;
+  const score = c => { const d = CARDS[c.id]; return (['curse','status'].includes(d.cls) ? -100 : 0) + (d.cls === 'basic' || baseOf(c.id) === 'guard' ? -10 : 0) + d.cost + (d.up ? 3 : 0); };
+  const c = S.hand.slice().sort((a, b) => score(a) - score(b))[0];
+  S.hand.splice(S.hand.indexOf(c), 1); S.exhausted.push(c);
+  addLog(`${CARDS[c.id].name}を炉にくべた`); return true;
+}
+
+addJob({
+  key: 'kaji',
+  job: {name:'鍛冶師', novice:'見習い鍛冶師', seal:'鍛', color:['#9A4E25','#D08552','#6A3115'], hp:62, basic:'kUtsu',
+        desc:'打鍵・焼入・炉心の3系統。余熱が毎ターンのブロックになる。戦闘中に手札を焼き入れして強くする、打たれ強い盾役。'},
+  art: 'ally_kaji',
+  fxJob: 'slash',
+  lines: {
+    daken:   {label:'打鍵', fx:'slash', style:{name:'打ち手', passive:'戦闘開始時にブロック+8。打鍵の要（天鉄の金床・不壊の鎧）の閃き率×1.5', icon:'🔨'}},
+    yakiire: {label:'焼入', fx:'seal',  style:{name:'刀匠',   passive:'カードを焼き入れするたび、1枚につき余熱+1。焼入の要（銘刀・嵯峨打ち・千錬）の閃き率×1.5', icon:'🗡️'}},
+    roshin:  {label:'炉心', fx:'light', style:{name:'火守',   passive:'戦闘開始時に余熱+3。炉心の要（業火の鞴・溶解）の閃き率×1.5', icon:'🔥'}},
+  },
+  cards: {
+    kUtsu:     {name:'打つ',     cost:1, type:'atk',   cls:'basic', job:'kaji', desc:'5ダメージ ブロック+3'},
+    // 打鍵
+    kOotsuchi: {name:'大槌',     cost:2, type:'atk',   cls:'sup', line:'daken', desc:'14ダメージ'},
+    kKanadoko: {name:'金床',     cost:1, type:'def',   cls:'sup', line:'daken', desc:'ブロック+8'},
+    kTettsui:  {name:'鉄槌',     cost:1, type:'atk',   cls:'sup', line:'daken', desc:'6+ブロックの半分のダメージ（ブロックは減らない）'},
+    kUrauchi:  {name:'裏打ち',   cost:1, type:'def',   cls:'sup', line:'daken', desc:'ブロック+5 次のターンにブロック+5'},
+    // 焼入
+    kYakiire:  {name:'焼き入れ', cost:1, type:'skill', cls:'sup', line:'yakiire', desc:'手札のカード1枚をこの戦闘中強化 余熱+1 1枚引く'},
+    kTogi:     {name:'研ぎ',     cost:0, type:'skill', cls:'sup', line:'yakiire', desc:'手札の攻撃カード1枚をこの戦闘中強化'},
+    kMeiuchi:  {name:'銘打ち',   cost:1, type:'atk',   cls:'sup', line:'yakiire', desc:'7ダメージ 手札の強化済みカード1枚につき+3'},
+    kTanren:   {name:'鍛錬',     cost:1, type:'skill', cls:'sup', line:'yakiire', desc:'余熱+2 1枚引く'},
+    // 炉心
+    kFuigo:    {name:'鞴',       cost:1, type:'skill', cls:'sup', line:'roshin', desc:'余熱+3'},
+    kRokube:   {name:'炉くべ',   cost:0, type:'skill', cls:'sup', line:'roshin', desc:'手札のいちばん弱いカード1枚を廃棄し、余熱+2'},
+    kHibana:   {name:'火花',     cost:1, type:'atk',   cls:'sup', line:'roshin', desc:'敵全体に4ダメージ 余熱+1'},
+    kNettetsu: {name:'熱鉄',     cost:1, type:'def',   cls:'sup', line:'roshin', desc:'ブロック+余熱×2 余熱を半分にする'},
+    // 閃き（基本技から）
+    kNidouchi: {name:'二度打ち', cost:1, type:'atk',  cls:'flash', job:'kaji', from:'kUtsu', desc:'5ダメージ×2 ブロック+3', hint:'同じターンに2枚目以降の打つを使う'},
+    kYakiba:   {name:'焼刃打ち', cost:1, type:'atk',  cls:'flash', job:'kaji', from:'kUtsu', desc:'10ダメージ 余熱+2', hint:'余熱3以上で打つを使う'},
+    kKyoutan:  {name:'強鍛',     cost:2, type:'atk',  cls:'upper', job:'kaji', from:'kNidouchi', desc:'8ダメージ×3 ブロック+6', hint:'強敵・ボス戦で二度打ちを使う'},
+    // 要の技
+    kTengane:  {name:'天鉄の金床', cost:1, type:'atk', cls:'key', line:'daken', from:'kTettsui', desc:'ブロックと同じダメージ（ブロックは減らない）', hint:'ブロック15以上で鉄槌を使う'},
+    kFueki:    {name:'不壊の鎧', cost:2, type:'def',   cls:'key', line:'daken', from:'kKanadoko', desc:'ブロック+20 余熱+2', hint:'敵が力を溜めているときに金床を使う'},
+    kMeitou:   {name:'銘刀・嵯峨打ち', cost:1, type:'skill', cls:'key', line:'yakiire', from:'kYakiire', exhaust:true, desc:'手札のカードを全てこの戦闘中強化 余熱+2', hint:'手札が4枚以上のときに焼き入れを使う'},
+    kSenren:   {name:'千錬',     cost:2, type:'atk',   cls:'key', line:'yakiire', from:'kMeiuchi', desc:'強化済みのカード1枚につき5ダメージ（手札・山札・捨て札）', hint:'強化済みカードが4枚以上あるときに銘打ちを使う'},
+    kGouka:    {name:'業火の鞴', cost:1, type:'def',   cls:'key', line:'roshin', from:'kFuigo', desc:'全員にブロック+余熱×2', hint:'余熱5以上で鞴を使う'},
+    kYoukai:   {name:'溶解',     cost:2, type:'atk',   cls:'key', line:'roshin', from:'kNettetsu', desc:'余熱×4のダメージ 余熱を全て使う', hint:'余熱6以上で熱鉄を使う'},
+    // 段位6から
+    kHagane:   {name:'鋼の守り', cost:1, type:'def',  cls:'flash', job:'kaji', from:'kUtsu', minDan:6, desc:'ブロック+10 余熱+1', hint:'敵が力を溜めているときに打つを使う'},
+    kKitae:    {name:'鍛え打ち', cost:1, type:'atk',  cls:'flash', job:'kaji', from:'kUtsu', minDan:6, desc:'7ダメージ 手札のカード1枚をこの戦闘中強化', hint:'このターン3枚目以降に打つを使う'},
+    kMasamune: {name:'名刀',     cost:2, type:'atk',  cls:'upper', job:'kaji', from:'kKitae', minDan:6, desc:'22ダメージ 手札を全てこの戦闘中強化', hint:'強敵・ボス戦で鍛え打ちを使う'},
+    kNijuu:    {name:'二重鍛え', cost:1, type:'def',   cls:'key', line:'daken', from:'kUrauchi', minDan:6, desc:'ブロック+8 次のターンにブロック+12', hint:'ブロック10以上で裏打ちを使う'},
+    kHamon:    {name:'刃紋',     cost:0, type:'skill', cls:'key', line:'yakiire', from:'kTogi', minDan:6, desc:'手札の攻撃カードを全てこの戦闘中強化 1枚引く', hint:'このターン3枚目以降に研ぎを使う'},
+    kRoban:    {name:'炉の番',   cost:1, type:'skill', cls:'key', line:'roshin', from:'kRokube', minDan:6, exhaust:true, desc:'余熱+5 マナ+1', hint:'余熱4以上で炉くべを使う'},
+    // 解放で増えるカード
+    kKanabou:  {name:'金砕棒',   cost:2, type:'atk',   cls:'sup', line:'daken',   lock:1, desc:'12ダメージ ブロック+6'},
+    kAburi:    {name:'炙り',     cost:1, type:'skill', cls:'sup', line:'roshin',  lock:2, desc:'余熱+2 2枚引く'},
+    kYoroiuchi:{name:'鎧打ち',   cost:2, type:'def',   cls:'sup', line:'daken',   lock:3, desc:'ブロック+16'},
+    kTamahagane:{name:'玉鋼',    cost:1, type:'skill', cls:'sup', line:'yakiire', lock:4, exhaust:true, desc:'手札のカードを全てこの戦闘中強化'},
+    kHiuchi:   {name:'火打ち',   cost:1, type:'atk',   cls:'sup', line:'roshin',  lock:5, desc:'8ダメージ 余熱+2'},
+    // 協力プレイ
+    kTeire:    {name:'手入れ',   cost:1, type:'def',   cls:'sup', job:'kaji', coop:true, desc:'全員にブロック+4 余熱+1'},
+    kTateuchi: {name:'盾打ち',   cost:1, type:'def',   cls:'sup', job:'kaji', coop:true, ally:true, desc:'選んだ味方にブロック+10'},
+  },
+  upg: {
+    kUtsu:'8ダメージ ブロック+4', kOotsuchi:'19ダメージ', kKanadoko:'ブロック+11', kTettsui:'8+ブロックの半分のダメージ（ブロックは減らない）', kUrauchi:'ブロック+7 次のターンにブロック+7',
+    kYakiire:'手札のカード2枚をこの戦闘中強化 余熱+1 1枚引く', kTogi:'手札の攻撃カード1枚をこの戦闘中強化 1枚引く', kMeiuchi:'10ダメージ 手札の強化済みカード1枚につき+3', kTanren:'余熱+3 1枚引く',
+    kFuigo:'余熱+4', kRokube:'手札のいちばん弱いカード1枚を廃棄し、余熱+3', kHibana:'敵全体に6ダメージ 余熱+1', kNettetsu:'ブロック+余熱×3 余熱を半分にする',
+    kNidouchi:'7ダメージ×2 ブロック+4', kYakiba:'14ダメージ 余熱+2', kKyoutan:'10ダメージ×3 ブロック+8', kTengane:{cost:0}, kFueki:'ブロック+26 余熱+3',
+    kMeitou:{cost:0}, kSenren:'強化済みのカード1枚につき7ダメージ（手札・山札・捨て札）', kGouka:'全員にブロック+余熱×3', kYoukai:'余熱×5のダメージ 余熱を全て使う',
+    kHagane:'ブロック+14 余熱+1', kKitae:'10ダメージ 手札のカード1枚をこの戦闘中強化', kMasamune:'30ダメージ 手札を全てこの戦闘中強化', kNijuu:'ブロック+11 次のターンにブロック+16',
+    kHamon:'手札の攻撃カードを全てこの戦闘中強化 2枚引く', kRoban:'余熱+7 マナ+1',
+    kKanabou:'16ダメージ ブロック+8', kAburi:'余熱+3 2枚引く', kYoroiuchi:'ブロック+22', kTamahagane:{cost:0}, kHiuchi:'11ダメージ 余熱+2',
+    kTeire:'全員にブロック+6 余熱+1', kTateuchi:'選んだ味方にブロック+14',
+  },
+  cond: {
+    kNidouchi: pre => S.t.slash >= 2,
+    kYakiba:   pre => (pre.netsu || 0) >= 3,
+    kKyoutan:  pre => S.rank !== 'zako',
+    kTengane:  pre => pre.block >= 15,
+    kFueki:    pre => aura(),
+    kMeitou:   pre => S.hand.length >= 4,
+    kSenren:   pre => upCount() >= 4,
+    kGouka:    pre => (pre.netsu || 0) >= 5,
+    kYoukai:   pre => (pre.netsu || 0) >= 6,
+    kHagane:   pre => aura(),
+    kKitae:    pre => pre.played >= 2,
+    kMasamune: pre => S.rank !== 'zako',
+    kNijuu:    pre => pre.block >= 10,
+    kHamon:    pre => pre.played >= 2,
+    kRoban:    pre => (pre.netsu || 0) >= 4,
+  },
+  fx: {
+    kUtsu:     u => { attack(u ? 8 : 5); gainBlock(u ? 4 : 3); },
+    kOotsuchi: u => attack(u ? 19 : 14),
+    kKanadoko: u => gainBlock(u ? 11 : 8),
+    kTettsui:  u => attack((u ? 8 : 6) + Math.floor(S.P.block / 2)),
+    kUrauchi:  u => { gainBlock(u ? 7 : 5); S.nextBlock = (S.nextBlock || 0) + (u ? 7 : 5); },
+    kYakiire:  u => { temperHand(u ? 2 : 1); netsu(1); drawN(1); },
+    kTogi:     u => { temperHand(1, d => d.type === 'atk'); if (u) drawN(1); },
+    kMeiuchi:  u => attack((u ? 10 : 7) + 3 * S.hand.filter(c => CARDS[c.id].up).length),
+    kTanren:   u => { netsu(u ? 3 : 2); drawN(1); },
+    kFuigo:    u => netsu(u ? 4 : 3),
+    kRokube:   u => { if (burnOne()) netsu(u ? 3 : 2); },
+    kHibana:   u => { allEnemies((u ? 6 : 4) + bonusAtk()); netsu(1); },
+    kNettetsu: u => { gainBlock((S.P.netsu || 0) * (u ? 3 : 2)); S.P.netsu = Math.floor((S.P.netsu || 0) / 2); },
+    kNidouchi: u => { attack(u ? 7 : 5, 2); gainBlock(u ? 4 : 3); },
+    kYakiba:   u => { attack(u ? 14 : 10); netsu(2); },
+    kKyoutan:  u => { attack(u ? 10 : 8, 3); gainBlock(u ? 8 : 6); },
+    kTengane:  () => { attack(S.P.block, 1, {noKamae:true}); quake(); },
+    kFueki:    u => { gainBlock(u ? 26 : 20); netsu(u ? 3 : 2); },
+    kMeitou:   () => { temperHand(99); netsu(2); quake(); },
+    kSenren:   u => attack((u ? 7 : 5) * upCount()),
+    kGouka:    u => { const v = (S.P.netsu || 0) * (u ? 3 : 2); eachMember(P => { P.block += v; }, '盾+' + v); },
+    kYoukai:   u => { const v = (S.P.netsu || 0) * (u ? 5 : 4); S.P.netsu = 0; attack(v); quake(); },
+    kHagane:   u => { gainBlock(u ? 14 : 10); netsu(1); },
+    kKitae:    u => { attack(u ? 10 : 7); temperHand(1); },
+    kMasamune: u => { attack(u ? 30 : 22); temperHand(99); quake(); },
+    kNijuu:    u => { gainBlock(u ? 11 : 8); S.nextBlock = (S.nextBlock || 0) + (u ? 16 : 12); },
+    kHamon:    u => { temperHand(99, d => d.type === 'atk'); drawN(u ? 2 : 1); },
+    kRoban:    u => { netsu(u ? 7 : 5); S.mana += 1; },
+    kKanabou:  u => { attack(u ? 16 : 12); gainBlock(u ? 8 : 6); },
+    kAburi:    u => { netsu(u ? 3 : 2); drawN(2); },
+    kYoroiuchi:u => gainBlock(u ? 22 : 16),
+    kTamahagane:() => temperHand(99),
+    kHiuchi:   u => { attack(u ? 11 : 8); netsu(2); },
+    kTeire:    u => { eachMember(P => { P.block += u ? 6 : 4; }, '盾+' + (u ? 6 : 4)); netsu(1); },
+    kTateuchi: u => blockAlly(u ? 14 : 10),
+  },
+  pay: {
+    kTettsui: (P, d) => (d.up ? 8 : 6) + Math.floor(P.block / 2),
+    kTengane: (P) => P.block,
+    kYoukai:  (P, d) => (P.netsu || 0) * (d.up ? 5 : 4) - ((P.netsu || 0) < 4 ? 8 : 0),
+    kSenren:  (P, d) => (d.up ? 7 : 5) * upCount(),
+    kNettetsu:(P, d, ctx) => Math.min((P.netsu || 0) * (d.up ? 3 : 2), ctx.need + 3) * 1.1,
+    kMeiuchi: (P, d) => (d.up ? 10 : 7) + 3 * S.hand.filter(c => CARDS[c.id].up).length,
+  },
+  grow: [/余熱|強化/],
+  gloss: [['余熱', '鍛冶師の炉の熱。自分のターン開始時に、余熱と同じだけブロックを得て、余熱が1下がる（1ターン目は除く）。最大10。'],
+          ['焼き入れ', '手札のカードを、この戦闘のあいだだけ強化版（＋）にする。デッキのカードは変わらない。']],
+  chip: P => P.netsu ? `<span class="chip kamae">余熱 ${P.netsu}</span>` : '',
+  row: (P, row) => P.netsu ? row('余熱', P.netsu, GL['余熱']) : '',
+  snap: () => ({netsu: S.P.netsu || 0}),
+  hooks: {
+    battleStart: () => {
+      if (S.style === 'daken') { S.P.block += 8; addLog('打ち手：ブロック+8'); }
+      if (S.style === 'roshin') { netsu(3); addLog('火守：余熱+3'); }
+    },
+    turnStart: () => {
+      if (S.P.netsu && S.turnNo > 1) { S.P.block += S.P.netsu; addLog(`余熱：ブロック+${S.P.netsu}`); S.P.netsu--; }
+    },
+  },
+});
+
+/* =========================================================
+   博徒（ばくと）：丁半の当たりで跳ね、運を溜め、ツケで踏み倒す
+   ========================================================= */
+const UN_MAX = 5;
+const un = n => { S.P.un = Math.max(0, Math.min(UN_MAX, (S.P.un || 0) + n)); };
+const tsuke = n => { S.P.tsuke = Math.max(0, (S.P.tsuke || 0) + n); };
+// 丁半：当たりの確率は50%＋運×10%（最大90%）
+function roll(){
+  let p = 0.5 + 0.1 * (S.P.un || 0) + (S.style === 'chouhan' ? 0.1 : 0);
+  const hit = (S.t && S.t.ikasama) || Math.random() < Math.min(0.9, p);
+  floatAt(areaEl(), hit ? '🎲 丁！ 当たり' : '🎲 半… 外れ', hit ? '#F7B500' : '#8fb7e6');
+  if (hit) { S.t.hits = (S.t.hits || 0) + 1; se('coin', .4); }
+  return hit;
+}
+
+addJob({
+  key: 'bakuto',
+  job: {name:'博徒', novice:'見習い博徒', seal:'博', color:['#7B3FA0','#B37AD0','#55267A'], hp:56, basic:'bHaru',
+        desc:'丁半・役作・ツケの3系統。カードの多くは丁半で当たると強くなる。運を溜めるほど当たりやすく、ツケで今の力を前借りする。'},
+  art: 'ally_bakuto',
+  fxJob: 'slash',
+  lines: {
+    chouhan: {label:'丁半', fx:'slash', style:{name:'丁半博打', passive:'丁半の当たる確率+10%。丁半の要（ピンゾロ・イカサマ）の閃き率×1.5', icon:'🎲'}},
+    yaku:    {label:'役作', fx:'light', style:{name:'縁起者',   passive:'戦闘開始時に運+2。役作の要（役満・開運）の閃き率×1.5', icon:'🀄'}},
+    tsukeL:  {label:'ツケ', fx:'shadow', style:{name:'踏み倒し屋', passive:'ツケで失うHPが半分になる。ツケの要（大踏み倒し・徳政令）の閃き率×1.5', icon:'📜'}},
+  },
+  cards: {
+    bHaru:     {name:'張る',     cost:1, type:'atk',   cls:'basic', job:'bakuto', desc:'4ダメージ 丁半：当たりならさらに4ダメージ'},
+    // 丁半
+    bChouhan:  {name:'丁半博打', cost:1, type:'atk',   cls:'sup', line:'chouhan', desc:'7ダメージ 当たりならもう1回'},
+    bSaifuri:  {name:'賽振り',   cost:0, type:'skill', cls:'sup', line:'chouhan', desc:'当たりならマナ+1、外れなら1枚引く'},
+    bTsubo:    {name:'壺振り',   cost:1, type:'def',   cls:'sup', line:'chouhan', desc:'ブロック+6 当たりならさらにブロック+6'},
+    bKakekin:  {name:'掛け金',   cost:2, type:'atk',   cls:'sup', line:'chouhan', desc:'当たりなら22ダメージ、外れなら8ダメージ'},
+    // 役作
+    bEngi:     {name:'縁起担ぎ', cost:1, type:'skill', cls:'sup', line:'yaku', desc:'運+2'},
+    bManekite: {name:'招き手',   cost:1, type:'skill', cls:'sup', line:'yaku', desc:'運+1 1枚引く'},
+    bZorome:   {name:'ゾロ目狙い', cost:1, type:'atk', cls:'sup', line:'yaku', desc:'6ダメージ 運+1'},
+    bGankake:  {name:'願掛け',   cost:1, type:'def',   cls:'sup', line:'yaku', desc:'ブロック+7 運+1'},
+    // ツケ
+    bFumitaoshi:{name:'踏み倒し', cost:0, type:'skill', cls:'sup', line:'tsukeL', desc:'マナ+2 ツケ+3'},
+    bKariire:  {name:'借り入れ', cost:0, type:'skill', cls:'sup', line:'tsukeL', desc:'2枚引く ツケ+2'},
+    bHensai:   {name:'返済',     cost:1, type:'def',   cls:'sup', line:'tsukeL', desc:'ツケを全て返し、返したツケ×2のブロック（最低ブロック+4）'},
+    bOshitsuke:{name:'押し付け', cost:1, type:'atk',   cls:'sup', line:'tsukeL', desc:'5ダメージ 敵に呪+ツケ ツケを0にする'},
+    // 閃き（基本技から）
+    bNidanbari:{name:'二段張り', cost:1, type:'atk',  cls:'flash', job:'bakuto', from:'bHaru', desc:'4ダメージ×2 当たりなら×3', hint:'同じターンに2枚目以降の張るを使う'},
+    bOome:     {name:'大目',     cost:1, type:'atk',  cls:'flash', job:'bakuto', from:'bHaru', desc:'10ダメージ 当たりなら運+2', hint:'運2以上で張るを使う'},
+    bOobakuchi:{name:'大博打',   cost:2, type:'atk',  cls:'upper', job:'bakuto', from:'bNidanbari', desc:'18ダメージ 当たりなら2倍', hint:'強敵・ボス戦で二段張りを使う'},
+    // 要の技
+    bPinzoro:  {name:'ピンゾロ', cost:2, type:'atk',   cls:'key', line:'chouhan', from:'bChouhan', desc:'必ず当たり。12ダメージ×2 運+1', hint:'運3以上で丁半博打を使う'},
+    bIkasama:  {name:'イカサマ', cost:0, type:'skill', cls:'key', line:'chouhan', from:'bSaifuri', exhaust:true, desc:'このターン、丁半は必ず当たる 1枚引く', hint:'運2以上で賽振りを使う'},
+    bYakuman:  {name:'役満',     cost:2, type:'atk',   cls:'key', line:'yaku', from:'bZorome', desc:'運×7のダメージ 運を全て使う', hint:'運4以上でゾロ目狙いを使う'},
+    bKaiun:    {name:'開運',     cost:1, type:'skill', cls:'key', line:'yaku', from:'bEngi', exhaust:true, desc:'運+4 2枚引く', hint:'運2以上で縁起担ぎを使う'},
+    bOotaoshi: {name:'大踏み倒し', cost:2, type:'atk', cls:'key', line:'tsukeL', from:'bOshitsuke', desc:'ツケ×5のダメージ ツケを0にする', hint:'ツケ4以上で押し付けを使う'},
+    bTokusei:  {name:'徳政令',   cost:1, type:'skill', cls:'key', line:'tsukeL', from:'bHensai', exhaust:true, desc:'ツケを0にし、消したツケと同じだけHP回復', hint:'ツケ5以上で返済を使う'},
+    // 段位6から
+    bTekkaba:  {name:'鉄火場',   cost:1, type:'def',  cls:'flash', job:'bakuto', from:'bHaru', minDan:6, desc:'ブロック+8 当たりならマナ+1', hint:'敵が力を溜めているときに張るを使う'},
+    bDeme:     {name:'出目読み', cost:1, type:'atk',  cls:'flash', job:'bakuto', from:'bHaru', minDan:6, desc:'7ダメージ 運+1 1枚引く', hint:'このターン3枚目以降に張るを使う'},
+    bTenka:    {name:'天下の大勝負', cost:2, type:'atk', cls:'upper', job:'bakuto', from:'bDeme', minDan:6, desc:'当たりなら40ダメージ、外れなら15ダメージ', hint:'強敵・ボス戦で出目読みを使う'},
+    bDoban:    {name:'土壇場',   cost:1, type:'def',   cls:'key', line:'chouhan', from:'bTsubo', minDan:6, desc:'ブロック+12 当たりなら全員にブロック+6', hint:'HPが半分以下のときに壺振りを使う'},
+    bFukunokami:{name:'福の神',  cost:1, type:'skill', cls:'key', line:'yaku', from:'bGankake', minDan:6, desc:'運+3 HP+5', hint:'運3以上で願掛けを使う'},
+    bShakkin:  {name:'借金王',   cost:0, type:'skill', cls:'key', line:'tsukeL', from:'bKariire', minDan:6, exhaust:true, desc:'3枚引く マナ+2 ツケ+4', hint:'ツケ3以上で借り入れを使う'},
+    // 解放で増えるカード
+    bKobannage:{name:'小判投げ', cost:1, type:'atk',   cls:'sup', job:'bakuto',   lock:1, desc:'9ダメージ'},
+    bHanafuda: {name:'花札',     cost:1, type:'skill', cls:'sup', line:'yaku',    lock:2, desc:'運+1 2枚引く'},
+    bSugoroku: {name:'双六',     cost:1, type:'atk',   cls:'sup', line:'chouhan', lock:3, desc:'5ダメージ 当たりならあと2回'},
+    bShichiya: {name:'質屋',     cost:1, type:'skill', cls:'sup', line:'tsukeL',  lock:4, desc:'ツケ-3 2枚引く'},
+    bOoyama:   {name:'大山張り', cost:2, type:'atk',   cls:'sup', line:'chouhan', lock:5, desc:'当たりなら敵全体に15ダメージ、外れなら敵全体に5ダメージ'},
+    // 協力プレイ
+    bFurumai:  {name:'大盤振る舞い', cost:1, type:'def', cls:'sup', job:'bakuto', coop:true, desc:'全員にブロック+5 ツケ+1'},
+    bKakegoe:  {name:'掛け声',   cost:1, type:'skill', cls:'sup', job:'bakuto', coop:true, desc:'当たりなら全員のHP+4、外れなら全員にブロック+4'},
+  },
+  upg: {
+    bHaru:'6ダメージ 丁半：当たりならさらに6ダメージ', bChouhan:'9ダメージ 当たりならもう1回', bSaifuri:'当たりならマナ+1 1枚引く、外れなら2枚引く',
+    bTsubo:'ブロック+8 当たりならさらにブロック+8', bKakekin:'当たりなら28ダメージ、外れなら11ダメージ',
+    bEngi:'運+3', bManekite:'運+1 2枚引く', bZorome:'9ダメージ 運+1', bGankake:'ブロック+10 運+1',
+    bFumitaoshi:'マナ+2 ツケ+2', bKariire:'3枚引く ツケ+2', bHensai:'ツケを全て返し、返したツケ×3のブロック（最低ブロック+6）', bOshitsuke:'8ダメージ 敵に呪+ツケ ツケを0にする',
+    bNidanbari:'6ダメージ×2 当たりなら×3', bOome:'14ダメージ 当たりなら運+2', bOobakuchi:'24ダメージ 当たりなら2倍',
+    bPinzoro:'必ず当たり。16ダメージ×2 運+1', bIkasama:'このターン、丁半は必ず当たる 2枚引く', bYakuman:'運×9のダメージ 運を全て使う', bKaiun:'運+5 2枚引く',
+    bOotaoshi:'ツケ×6のダメージ ツケを0にする', bTokusei:{cost:0},
+    bTekkaba:'ブロック+11 当たりならマナ+1', bDeme:'10ダメージ 運+1 1枚引く', bTenka:'当たりなら54ダメージ、外れなら20ダメージ',
+    bDoban:'ブロック+16 当たりなら全員にブロック+8', bFukunokami:'運+4 HP+7', bShakkin:'4枚引く マナ+2 ツケ+4',
+    bKobannage:'13ダメージ', bHanafuda:'運+2 2枚引く', bSugoroku:'7ダメージ 当たりならあと2回', bShichiya:'ツケ-5 2枚引く', bOoyama:'当たりなら敵全体に20ダメージ、外れなら敵全体に7ダメージ',
+    bFurumai:'全員にブロック+7 ツケ+1', bKakegoe:'当たりなら全員のHP+6、外れなら全員にブロック+6',
+  },
+  cond: {
+    bNidanbari: pre => S.t.slash >= 2,
+    bOome:      pre => (pre.un || 0) >= 2,
+    bOobakuchi: pre => S.rank !== 'zako',
+    bPinzoro:   pre => (pre.un || 0) >= 3,
+    bIkasama:   pre => (pre.un || 0) >= 2,
+    bYakuman:   pre => (pre.un || 0) >= 4,
+    bKaiun:     pre => (pre.un || 0) >= 2,
+    bOotaoshi:  pre => (pre.tsuke || 0) >= 4,
+    bTokusei:   pre => (pre.tsuke || 0) >= 5,
+    bTekkaba:   pre => aura(),
+    bDeme:      pre => pre.played >= 2,
+    bTenka:     pre => S.rank !== 'zako',
+    bDoban:     pre => pre.hp <= S.P.max * 0.5,
+    bFukunokami:pre => (pre.un || 0) >= 3,
+    bShakkin:   pre => (pre.tsuke || 0) >= 3,
+  },
+  fx: {
+    bHaru:     u => { attack(u ? 6 : 4); if (roll()) attack(u ? 6 : 4); },
+    bChouhan:  u => { attack(u ? 9 : 7); if (roll()) attack(u ? 9 : 7); },
+    bSaifuri:  u => { if (roll()) { S.mana += 1; if (u) drawN(1); } else drawN(u ? 2 : 1); },
+    bTsubo:    u => { gainBlock(u ? 8 : 6); if (roll()) gainBlock(u ? 8 : 6); },
+    bKakekin:  u => attack(roll() ? (u ? 28 : 22) : (u ? 11 : 8)),
+    bEngi:     u => un(u ? 3 : 2),
+    bManekite: u => { un(1); drawN(u ? 2 : 1); },
+    bZorome:   u => { attack(u ? 9 : 6); un(1); },
+    bGankake:  u => { gainBlock(u ? 10 : 7); un(1); },
+    bFumitaoshi:u => { S.mana += 2; tsuke(u ? 2 : 3); },
+    bKariire:  u => { drawN(u ? 3 : 2); tsuke(2); },
+    bHensai:   u => { const t = S.P.tsuke || 0; S.P.tsuke = 0; gainBlock(Math.max(u ? 6 : 4, t * (u ? 3 : 2))); },
+    bOshitsuke:u => { attack(u ? 8 : 5); const t = S.P.tsuke || 0; if (t) curse(t); S.P.tsuke = 0; },
+    bNidanbari:u => attack(u ? 6 : 4, roll() ? 3 : 2),
+    bOome:     u => { attack(u ? 14 : 10); if (roll()) un(2); },
+    bOobakuchi:u => { const v = u ? 24 : 18; attack(roll() ? v * 2 : v); quake(); },
+    bPinzoro:  u => { floatAt(areaEl(), '🎲 ピンゾロ！', '#F7B500'); attack(u ? 16 : 12, 2); un(1); quake(); },
+    bIkasama:  u => { S.t.ikasama = true; drawN(u ? 2 : 1); addLog('イカサマ：このターンの丁半は必ず当たる'); },
+    bYakuman:  u => { const v = (S.P.un || 0) * (u ? 9 : 7); S.P.un = 0; attack(v); quake(); },
+    bKaiun:    u => { un(u ? 5 : 4); drawN(2); },
+    bOotaoshi: u => { const v = (S.P.tsuke || 0) * (u ? 6 : 5); S.P.tsuke = 0; attack(v); quake(); },
+    bTokusei:  () => { const t = S.P.tsuke || 0; S.P.tsuke = 0; heal(t); },
+    bTekkaba:  u => { gainBlock(u ? 11 : 8); if (roll()) S.mana += 1; },
+    bDeme:     u => { attack(u ? 10 : 7); un(1); drawN(1); },
+    bTenka:    u => { attack(roll() ? (u ? 54 : 40) : (u ? 20 : 15)); quake(); },
+    bDoban:    u => { gainBlock(u ? 16 : 12); if (roll()) eachMember(P => { P.block += u ? 8 : 6; }, '盾+' + (u ? 8 : 6)); },
+    bFukunokami:u => { un(u ? 4 : 3); heal(u ? 7 : 5); },
+    bShakkin:  u => { drawN(u ? 4 : 3); S.mana += 2; tsuke(4); },
+    bKobannage:u => attack(u ? 13 : 9),
+    bHanafuda: u => { un(u ? 2 : 1); drawN(2); },
+    bSugoroku: u => attack(u ? 7 : 5, roll() ? 3 : 1),
+    bShichiya: u => { tsuke(u ? -5 : -3); drawN(2); },
+    bOoyama:   u => { const h = roll(); allEnemies((h ? (u ? 20 : 15) : (u ? 7 : 5)) + bonusAtk()); },
+    bFurumai:  u => { eachMember(P => { P.block += u ? 7 : 5; }, '盾+' + (u ? 7 : 5)); tsuke(1); },
+    bKakegoe:  u => { if (roll()) eachMember(P => { P.hp = Math.min(P.max, P.hp + (u ? 6 : 4)); }, '+' + (u ? 6 : 4)); else eachMember(P => { P.block += u ? 6 : 4; }, '盾+' + (u ? 6 : 4)); },
+  },
+  pay: {
+    bYakuman:  (P, d) => (P.un || 0) * (d.up ? 9 : 7) - ((P.un || 0) < 3 ? 8 : 0),
+    bOotaoshi: (P, d) => (P.tsuke || 0) * (d.up ? 6 : 5),
+    bHensai:   (P, d, ctx) => Math.min(Math.max(d.up ? 6 : 4, (P.tsuke || 0) * (d.up ? 3 : 2)), ctx.need + 4) + (P.tsuke || 0),
+    bTokusei:  (P) => (P.tsuke || 0) * (P.hp < P.max * 0.6 ? 1.5 : 0.6),
+    bKakekin:  (P, d) => ((d.up ? 28 : 22) + (d.up ? 11 : 8)) / 2 + (P.un || 0) * 2,
+    bFumitaoshi:(P) => (P.tsuke || 0) >= 6 || P.hp < P.max * 0.3 ? 0 : 5,
+  },
+  grow: [/運/],
+  gloss: [['丁半', '博徒のカードの多くは、使うと丁半を振る。当たる確率は50%で、運1につき+10%（最大90%）。'],
+          ['運', '博徒の縁起。丁半が当たりやすくなる。役満などで使う。最大5。'],
+          ['ツケ', '前借りした分の払い。自分のターン終了時、ツケと同じだけHPを失い（ブロック無視・HP1で止まる）、ツケが半分になる。']],
+  chip: P => (P.un ? `<span class="chip kamae">運 ${P.un}</span>` : '') + (P.tsuke ? `<span class="chip cnt">ツケ ${P.tsuke}</span>` : ''),
+  row: (P, row) => (P.un ? row('運', P.un, GL['運']) : '') + (P.tsuke ? row('ツケ', P.tsuke, GL['ツケ']) : ''),
+  snap: () => ({un: S.P.un || 0, tsuke: S.P.tsuke || 0}),
+  hooks: {
+    battleStart: () => { if (S.style === 'yaku') { un(2); addLog('縁起者：運+2'); } },
+    turnEnd: async () => {
+      const t = S.P.tsuke || 0; if (!t) return;
+      const lose = S.style === 'tsukeL' ? Math.ceil(t / 2) : t;
+      loseHp(lose); addLog(`ツケの取り立て：HP-${lose}`); S.P.tsuke = Math.floor(t / 2);
+      render(); await sleep(160);
+    },
+  },
+});
+
 })();
