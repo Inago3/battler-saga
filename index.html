@@ -1266,6 +1266,13 @@ const LINE_LABEL = {kensei:'剣聖', berserk:'狂戦士', wall:'剛壁', kage:'�
 const LINE_JOB = {kensei:'kenshi', berserk:'kenshi', wall:'kenshi', kage:'shinobi', haya:'shinobi', maboroshi:'shinobi', shiki:'onmyo', kekkai:'onmyo', juso:'onmyo', kagura:'miko', norito:'miko', kamioroshi:'miko'};
 const jobOf = id => { const d = CARDS[id]; return d && (d.job || LINE_JOB[d.line]) || null; };
 /* 職業：それぞれ専用の基本攻撃・3系統・閃きを持つ */
+/* 追加職業（js/jobs_extra.js）用の差し込み口 */
+const JX = {hooks:{}, pay:{}, chips:[], rows:[], snaps:[], grow:[], gloss:[],
+  on(n, f){ (this.hooks[n] = this.hooks[n] || []).push(f); },
+  fire(n, ...a){ (this.hooks[n] || []).forEach(f => { try { f(...a); } catch(e){ console.error(e); } }); },
+  async fireAsync(n, ...a){ for (const f of this.hooks[n] || []) { try { await f(...a); } catch(e){ console.error(e); } } },
+  chipHTML(P){ return this.chips.map(f => { try { return f(P) || ''; } catch(e){ return ''; } }).join(''); },
+  snap(){ const o = {}; this.snaps.forEach(f => Object.assign(o, f())); return o; }};
 const JOBS = {
   kenshi: {name:'剣士', novice:'見習い剣士', seal:'侍', color:['#E8452F','#F07A5E','#C7341F'], hp:60, basic:'slash',
            desc:'構え・昂り・反撃の3系統。斬撃から多彩な剣技を閃く。'},
@@ -1620,7 +1627,7 @@ function usePotion(i){
 }
 const initDeck = j => Array(5).fill(JOBS[j].basic).concat(['guard','guard','guard','guard','kiai']);
 /* 段位：職業ごとに10段階。1段目は今の難易度、クリアで次の段が開く */
-const GAME_VER = '12/24-2';
+const GAME_VER = '12/24-新職業試作';
 const DAN = ['入門','初伝','中伝','奥伝','目録','免許','皆伝','師範','宗家','天下無双'];
 const DAN_RULE = ['敵のHP-20%・攻撃-1（練習）','敵のHP-10%','いつもの難易度','強敵のHP+10%・敵が「大技」を溜め、「背水」になる','雑兵のHP+10%・「仲間を呼ぶ」「鼓舞」する敵','幕の主のHP+10%・攻撃に「弱体化」が付く','開始時の最大HP-5・「双子」の敵（同じターンに倒さないと蘇る）','休息の回復30%→25%・雑兵の攻撃+1','強敵・幕の主の攻撃+1・開始時に呪い「迷い」','開始時の小判0・幕の主のHP+20%・仕掛けが増える'];
 let danMax = load('bs2_dan', {});
@@ -2553,6 +2560,7 @@ function applyStylePassive(){
   if (S.style === 'norito') { S.P.kago += 1; addLog('祝の巫女：加護+1'); }
   if (S.style === 'kamioroshi') { S.P.shinki += 4; addLog('神降ろし：神気+4'); }
   if (S.style === 'juso') { S.Es.forEach(e => e.curse += 2); addLog('呪術師：敵全体に呪+2'); }
+  JX.fire('battleStart');
 }
 /* ---- パーティ：今動いている人（S.cur）の手札・山札・状態を S に載せかえて動かす ---- */
 const MKEYS = ['P','draw','hand','discard','exhausted','mana','nextMana','nextDraw','nextBlock','oppress','t','style','counterFired'];
@@ -2615,10 +2623,11 @@ function cpuValue(c, ctx){
   const per = S.P.taka + (S.P.mai || 0);
   const t = ctx.tgt, tHp = t ? t.hp + t.block : 99;
   // 決め技（たまった力を使う技）は、その場で見積もる
-  const pay = {chihaya: P.mai * (d.up ? 6 : 5), kamigakari: P.shinki * (d.up ? 4 : 3), amaterasu: P.shinki * (d.up ? 3 : 2) * ctx.n,
+  let pay = {chihaya: P.mai * (d.up ? 6 : 5), kamigakari: P.shinki * (d.up ? 4 : 3), amaterasu: P.shinki * (d.up ? 3 : 2) * ctx.n,
     dokuhatsu: (t ? t.poison : 0) * (d.up ? 4 : 3), jusatsu: (t ? t.curse : 0) * (d.up ? 6 : 5), hamaya: P.kekkai * (d.up ? 10 : 8),
     kagenui: P.bunshin * (d.up ? 8 : 6), ittou: 8 + P.kamae * (d.up ? 8 : 6), kagami: P.block, midare: (S.t.played + 1) * ((d.up ? 4 : 3) + per)}[b];
   let v = 0;
+  if (pay === undefined && JX.pay[b]) pay = JX.pay[b](P, d, ctx, t);
   if (pay !== undefined) v = pay + (pay >= tHp ? 15 : 0);
   else if (['norito','kiyome','iyashi','ooharae','hyorogan'].includes(b)) v = ctx.hurt ? 9 : 1.5;
   else if (d.type === 'atk') {
@@ -2634,7 +2643,7 @@ function cpuValue(c, ctx){
     if (/結界|分身|式神|神気|毒/.test(desc)) v += 3;
   } else {
     // 補助：育てるカードは序盤ほど価値が高い
-    const grow = /舞|式神|結界|分身|神気|毒|呪|構え|昂り|加護/.test(desc);
+    const grow = /舞|式神|結界|分身|神気|毒|呪|構え|昂り|加護/.test(desc) || JX.grow.some(r => r.test(desc));
     v = grow ? 4 + ctx.turnsLeft * 1.2 : 3;
     if (/引く/.test(desc)) v += 2.5;
     if (/マナ/.test(desc)) v += 2;
@@ -2683,6 +2692,7 @@ async function cpuTurn(){
 /* 自分の手番の終わり：残心・手札を捨てる・式神の攻撃 */
 async function memberEndTurn(){
   if (S.t.zanshin && S.t.atk === 0) { S.P.kamae += 3; addLog('残心：構え+3'); }
+  await JX.fireAsync('turnEnd');
   S.discard.push(...S.hand); S.hand = [];
   for (let k = 0; k < S.P.shiki; k++) {
     if (!tgt()) break;
@@ -2796,6 +2806,7 @@ function memberStartTurn(){
     + (hasRelic('tabi') && S.turnNo === 1 ? 2 : 0) + (hasRelic('yatagarasu') && S.turnNo >= 3 ? 1 : 0));
   S.nextMana = 0; S.nextDraw = 0; S.oppress = 0;
   S.t = {slash:0, atk:0, played:0, zanshin:false, kamikaze:false};
+  JX.fire('turnStart');
   drawN(n);
 }
 function drawN(n){
@@ -3117,7 +3128,7 @@ function resolve(id, pre){
 
 /* ----- 閃き ----- */
 const snap = () => { const e = tgt() || {}; return {hp:S.P.hp, block:S.P.block, eBlock:e.block || 0, kamae:S.P.kamae, mana:S.mana, played:S.t.played,
-  bunshin:S.P.bunshin || 0, shiki:S.P.shiki || 0, mai:S.P.mai || 0, kago:S.P.kago || 0, shinki:S.P.shinki || 0, kekkai:S.P.kekkai || 0, ePoison:e.poison || 0, eCurse:e.curse || 0, eHpRate: e.max ? e.hp / e.max : 1, alive: alive().length}; };
+  bunshin:S.P.bunshin || 0, shiki:S.P.shiki || 0, mai:S.P.mai || 0, kago:S.P.kago || 0, shinki:S.P.shinki || 0, kekkai:S.P.kekkai || 0, ePoison:e.poison || 0, eCurse:e.curse || 0, eHpRate: e.max ? e.hp / e.max : 1, alive: alive().length, ...JX.snap()}; };
 // HPが低いほど閃きやすい（満タン×1 → 半分で約×1.5 → 瀕死で最大×2.5）
 const pinchMult = () => { const lost = 1 - Math.max(0, S.P.hp) / S.P.max; return Math.min(2.5, 1 + 1.5 * Math.pow(Math.max(0, lost), 1.5)); };
 function rate(id){
@@ -3437,6 +3448,7 @@ function render(){
   if ((H.t||{}).kamikaze) pc += `<span class="chip taka">神風</span>`;
   if (H.P.mai) pc += `<span class="chip taka">舞 ${H.P.mai}</span>`;
   if (H.P.kago) pc += `<span class="chip cnt">加護 ${H.P.kago}</span>`;
+  pc += JX.chipHTML(H.P);
   if (H.P.shinki) pc += `<span class="chip kamae">神気 ${H.P.shinki}</span>`;
   if (H.P.guts) pc += `<span class="chip gold">神の加護</span>`;
   if (H.P.barricade) pc += `<span class="chip gold">金剛</span>`;
@@ -3473,6 +3485,7 @@ function chipsOf(M){
   if (P.kekkai) pc += `<span class="chip blk">結界 ${P.kekkai}</span>`;
   if (P.mai) pc += `<span class="chip taka">舞 ${P.mai}</span>`;
   if (P.kago) pc += `<span class="chip cnt">加護 ${P.kago}</span>`;
+  pc += JX.chipHTML(P);
   if (P.shinki) pc += `<span class="chip kamae">神気 ${P.shinki}</span>`;
   return pc;
 }
@@ -4207,6 +4220,7 @@ function unitDetailHTML(kind, i){
   if (P.kekkai) x += row('結界', P.kekkai, GL['結界']);
   if (P.mai) x += row('舞', P.mai, GL['舞']);
   if (P.kago) x += row('加護', P.kago, GL['加護']);
+  JX.rows.forEach(f => { try { x += f(P, row) || ''; } catch(e){} });
   if (P.shinki) x += row('神気', P.shinki, GL['神気']);
   if (P.barricade) x += row('金剛不壊', '', 'ターンが変わってもブロックが消えない。');
   if (P.guts) x += row('不屈', '', '一度だけ、倒れるダメージを受けてもHP1で踏みとどまる。');
@@ -5470,6 +5484,7 @@ const feedbackLink = where => `<a class="btn sub fbLink" href="${FEEDBACK_URL}?u
 { const _ss2 = showSettings; showSettings = function(back){ _ss2(back); const b = $('#sTut'); if (b) b.insertAdjacentHTML('beforebegin', feedbackLink('設定画面から／版 ' + GAME_VER)); }; }
 
 </script>
+<script src="js/jobs_extra.js"></script>
 <script src="js/v1224.js"></script>
 <script>
 /* アプリとして置いたときはオフラインでも遊べるようにする（claude.ai上では動かないので何もしない） */
