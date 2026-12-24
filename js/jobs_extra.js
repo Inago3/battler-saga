@@ -236,6 +236,7 @@ addJob({
   job: {name:'鍛冶師', novice:'見習い鍛冶師', seal:'鍛', color:['#9A4E25','#D08552','#6A3115'], hp:60, basic:'kUtsu',
         desc:'打鍵・焼入・炉心の3系統。余熱が毎ターンのブロックになる。戦闘中に手札を焼き入れして強くする、打たれ強い盾役。'},
   art: 'ally_kaji',
+  artPoses: ['attack','down','flash','guard','hit','idle'],
   fxJob: 'slash',
   lines: {
     daken:   {label:'打鍵', fx:'slash', style:{name:'打ち手', passive:'戦闘開始時にブロック+8。打鍵の要（天鉄の金床・不壊の鎧）の閃き率×1.5', icon:'🔨'}},
@@ -397,6 +398,7 @@ addJob({
   job: {name:'博徒', novice:'見習い博徒', seal:'博', color:['#7B3FA0','#B37AD0','#55267A'], hp:62, basic:'bHaru',
         desc:'丁半・役作・ツケの3系統。カードの多くは丁半で当たると強くなる。運を溜めるほど当たりやすく、ツケで今の力を前借りする。'},
   art: 'ally_bakuto',
+  artPoses: ['attack','down','flash','guard','hit','idle'],
   fxJob: 'slash',
   lines: {
     chouhan: {label:'丁半', fx:'slash', style:{name:'丁半博打', passive:'丁半の当たる確率+10%。丁半の要（ピンゾロ・イカサマ）の閃き率×1.5', icon:'🎲'}},
@@ -568,6 +570,7 @@ addJob({
   job: {name:'からくり師', novice:'見習いからくり師', seal:'機', color:['#2F7F86','#62B5BA','#1E5A60'], hp:58, basic:'rHari',
         desc:'人形・仕掛け・改造の3系統。戦闘開始時に木偶を1体連れている。木偶はターン終了時に攻撃し、鉄甲は毎ターンブロックをくれる。仕掛けは敵の攻撃に反撃する。改造で全部が強くなる。'},
   art: 'ally_karakuri',
+  artPoses: ['attack','down','flash','guard','hit','idle'],
   fxJob: 'seal',
   lines: {
     ningyo:  {label:'人形',   fx:'paper', style:{name:'人形遣い', passive:'戦闘開始時に木偶+1。人形の要（百鬼夜行・鉄甲兵団）の閃き率×1.5', icon:'🎎'}},
